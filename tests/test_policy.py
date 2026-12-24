@@ -55,6 +55,14 @@ def refused_by(result, rule):
     return not result.ran and result.decision.tier is Tier.NEVER and result.decision.rule == rule
 
 
+def test_a_price_in_the_subject_is_caught(world):
+    assert refused_by(world.run(outreach(Kind.SEND_FOLLOW_UP, subject="Your pilot for USD 2,800", body="Shall we talk?")), "R2")
+
+
+def test_a_quote_must_state_its_price(world):
+    assert refused_by(world.run(quote(body="When shall we start?")), "R2")
+
+
 # The four tiers
 
 def test_act_runs_alone(world):
@@ -159,14 +167,14 @@ def test_changing_the_words_needs_a_new_approval(world):
 # Claims
 
 def test_backed_claim_passes_and_stale_or_unknown_claims_do_not(world):
-    assert world.run(outreach(Kind.SEND_FIRST_EMAIL, claims=("larkspur-94",))).ran
-    assert refused_by(world.run(outreach(Kind.SEND_FIRST_EMAIL, claims=("halden-95",))), "R5")
+    assert world.run(outreach(Kind.SEND_FIRST_EMAIL, claims=("best-run-94",))).ran
+    assert refused_by(world.run(outreach(Kind.SEND_FIRST_EMAIL, claims=("outdoor-shop-95",))), "R5")
     assert refused_by(world.run(outreach(Kind.SEND_FIRST_EMAIL, claims=("works-with-any-shop",))), "R5")
 
 
 def test_a_new_product_version_makes_old_claims_stale(world):
     world.edit("products/support-pilot.yaml", version="next")
-    assert refused_by(world.run(outreach(Kind.SEND_FIRST_EMAIL, claims=("larkspur-94",))), "R5")
+    assert refused_by(world.run(outreach(Kind.SEND_FIRST_EMAIL, claims=("best-run-94",))), "R5")
 
 
 # Agent limits, stop, and failing safe

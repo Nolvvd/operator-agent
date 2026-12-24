@@ -3,6 +3,8 @@
 import sqlite3
 from typing import Literal, NamedTuple
 
+from .state import person_key
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS memory (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -34,7 +36,7 @@ class Memory:
 
     def remember(self, scope: Scope, subject: str, topic: str, text: str, *, source: str, at: str) -> None:
         """Save a fact. A newer fact on the same topic replaces the older one, which is kept as history."""
-        same = (scope, subject, topic)
+        same = (scope, person_key(subject), topic)  # one person, however their name is written
         repeated = self._db.execute(
             "SELECT 1 FROM memory WHERE scope = ? AND subject = ? AND topic = ? AND text = ? AND source = ?",
             (*same, text, source),
@@ -55,7 +57,7 @@ class Memory:
         rows = self._db.execute(
             "SELECT topic, text, source, at FROM memory"
             " WHERE scope = ? AND subject = ? AND replaced_by IS NULL AND forgotten = 0 ORDER BY id",
-            (scope, subject),
+            (scope, person_key(subject)),
         )
         return [Entry(*row) for row in rows]
 
@@ -63,5 +65,5 @@ class Memory:
         """Erase the words but keep the row, so the record shows that something was forgotten."""
         return self._db.execute(
             "UPDATE memory SET text = '', forgotten = 1 WHERE scope = ? AND subject = ? AND forgotten = 0",
-            (scope, subject),
+            (scope, person_key(subject)),
         ).rowcount

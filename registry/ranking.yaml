@@ -1,0 +1,6 @@
+# Who to write to first. The order is all this changes: never a price, a rule, or whether someone gets a turn.
+# chance: how often we expect a call or a pilot from each group, before any real result. These are my guesses.
+# weight: how many results a guess is worth. With 10, two or three results move the chance only a little.
+# After a real run, put the chances it learned here (see the run's report) and the next run starts from them.
+weight: 10
+chance: {A: 0.4, B: 0.2, C: 0.05}

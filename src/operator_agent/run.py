@@ -92,6 +92,11 @@ class Run:
         ).fetchall()
         return [Event(id, kind, now, json.loads(payload)) for id, kind, now, payload in rows]
 
+    def unfinished(self) -> list[str]:
+        """Events that are still open or were given up on, with the last reason."""
+        rows = self.db.execute("SELECT kind, status, note FROM events WHERE status != 'done' ORDER BY n")
+        return [f"{kind} ({status}: {(note or 'no reason noted')[:300]})" for kind, status, note in rows]
+
     async def handle(self, event: Event, handler: Handler) -> tuple[bool, str]:
         """Work on one event at a time, in order. Returns (finished, note)."""
         self.busy.add(event.id)
@@ -113,8 +118,10 @@ class Run:
             note = await handler(self, event)
         except Stopped:
             return False, "stopped"  # stays open, so a resume can finish it
-        except NotYet as error:
-            return False, f"{type(error).__name__}: {error}"[:500]  # stays open and uses up no attempt
+        except NotYet as error:  # stays open and uses up no attempt
+            note = f"{type(error).__name__}: {error}"[:500]
+            self.db.execute("UPDATE events SET note = ? WHERE event_id = ?", (note, event.id))
+            return False, note
         except Exception as error:
             note = f"{type(error).__name__}: {error}"[:500]
             status = "failed" if attempts + 1 >= MAX_ATTEMPTS else "open"

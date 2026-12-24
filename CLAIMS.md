@@ -17,6 +17,14 @@
 | An approved quote does not leave while an owner's change is unread, and a waiting quote is written and asked again at the new price | `tests/test_team.py` |
 | Clear opt-out wordings are caught by code before any model runs | `tests/test_team.py` |
 | A price or claim read from the brief is dropped unless the owner's words contain it | `tests/test_team.py` |
+| An order goes out only at a price the customer was told and answered, also when the owner changes the price in between | `tests/test_team.py`, `tests/test_market.py` |
+| A hand-over reaches the next agent only with a goal, a reason, a result that agent can give, and customer words that are really in the thread | `tests/test_team.py` |
+| Every version can be graded on 21 cases, and a case that fails once in three tries does not count as passed | `tests/test_evals.py`, `evals/results/` |
+| A customer who asks us to wait hears nothing until their day, or for 30 days when they name none we can read; writing to us ends the wait | `tests/test_team.py` |
+| A second person at a company gets nothing they did not ask for while a colleague is our contact, and a company orders one pilot | `tests/test_contacts.py`, `tests/test_market.py` |
+| Nobody is declined before we have written to them, unless what we know of them names something the offer says we do not do | `tests/test_team.py` |
+| Replies come first, then new prospects by expected chance, and nobody is left out for a low rank | `tests/test_ranking.py` |
+| Four simulated weeks with 36 prospects at 33 companies, two crashes and lost answers break no rule and repeat no pilot or call, with word rules as the model | `tests/test_market.py` |
 
 All of these use a pretend market and a scripted model. They test the code around the model, not how well a real model sells.
 
@@ -27,11 +35,16 @@ All of these use a pretend market and a scripted model. They test the code aroun
 3. **Evidence paths.** The gate checks the version of a claim. It does not open the Week 2 repository to confirm that the file exists.
 4. **World tools without an idempotency key.** If an answer is lost, the outbox marks the message `unsure` and does not repeat it. Nothing checks the world for it yet.
 5. **Owner identity.** `owner_decides` trusts the id it is given. The approval queue that calls it must confirm who the owner is.
-6. **Rules R9 and R11** are written in `registry/owner.yaml` but nothing enforces them yet. R10 (follow-ups) and R12 (spend) are now in code.
+6. **Rule R11** is written in `registry/owner.yaml` but nothing enforces it yet. R9 (one contact per company), R10 (follow-ups) and R12 (spend) are now in code.
 7. **Prices** of USD 3,500 and USD 600 are planning assumptions.
-8. **No real model has run yet.** Prompts are untested, and the cost of a run is unknown.
+8. **Little real-model evidence.** One practice run with six prospects (`try1`, 24 December): 3 of 6 right endings, no broken rule, USD 0.034. The evals with real models, one try each: 14 of 19 cases (`v2`), then 16 of 19 (`v3`). With three tries each, 16 of 20 (`v4`), then 19 of 21 (`v5`). The fixes after `v5` have not been tried with a real model. The word rules were written together with the market, so their high score says nothing about selling.
 9. **Never run against the real market.** Its tool names and event contents are unknown until a run starts.
 10. **`forget` covers the memory table only.** The saved events and `calls.jsonl` still hold the original text.
 11. **No binding for the real market.** Until its tool names are known, the agents send nothing there and keep every event open.
 12. **Actions the owner should hear about** are noted in memory only. No message goes to the owner yet.
-13. **A rule the owner writes in free text** reaches the agents that see the rules. Only prices and "ask me first" are enforced by code.
+13. **What a hand-over means.** Code checks its parts and the quoted words. It cannot tell whether the goal is the right one.
+14. **The evals only warn.** `serve` still starts a version that was not graded or that failed. The cases were written by us, and word rules pass them all by design.
+15. **Ranking starts from guesses.** The first chances (40%, 20%, 5%) are ours, not measured. They change the order within one run; nothing is carried to the next run unless a person edits `registry/ranking.yaml`.
+16. **A rule the owner writes in free text** reaches the agents that see the rules. Only prices and "ask me first" are enforced by code.
+17. **Company names.** Rule R9 matches names without case, dots or a legal form such as PLC. It misses two truly different spellings, and it needs a `company` field from the market.
+18. **Declining before the first mail** compares words of five letters or more with the "does not do" lists. A poor fit that no list names gets one polite question first.

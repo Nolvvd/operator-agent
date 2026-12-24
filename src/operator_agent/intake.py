@@ -6,30 +6,28 @@ come with the owner's exact words, and code checks that those words are there.
 
 import re
 
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import ValidationError
 
+from .handover import Answered
 from .model import Model
+from .policy import amounts
 from .registry import Claim, Kind, Product, Registry, Rule, Tier
 from .run import Run
 from .world import NotYet
 
 
-class _Read(BaseModel):
-    model_config = ConfigDict(extra="ignore")
+class ReadRule(Answered):
+    text: str = ""
+    quote: str = ""
 
 
-class ReadRule(_Read):
-    text: str
-    quote: str
-
-
-class ReadClaim(_Read):
+class ReadClaim(Answered):
     text: str
     quote: str
     evidence: str = "owner's brief"
 
 
-class ReadProduct(_Read):
+class ReadProduct(Answered):
     id: str
     name: str
     delivers: str
@@ -39,12 +37,12 @@ class ReadProduct(_Read):
     claims: list[ReadClaim] = []
 
 
-class ReadLimit(_Read):
-    kind: str
-    quote: str
+class ReadLimit(Answered):
+    kind: str = ""
+    quote: str = ""
 
 
-class ReadBrief(_Read):
+class ReadBrief(Answered):
     business: str = ""
     owner_name: str = ""
     products: list[ReadProduct] = []
@@ -52,13 +50,13 @@ class ReadBrief(_Read):
     ask_first: list[ReadLimit] = []
 
 
-class ReadPrice(_Read):
+class ReadPrice(Answered):
     product: str
     price_usd: int
-    quote: str
+    quote: str = ""
 
 
-class ReadChange(_Read):
+class ReadChange(Answered):
     prices: list[ReadPrice] = []
     rules: list[ReadRule] = []
     ask_first: list[ReadLimit] = []
@@ -120,12 +118,24 @@ def answer_claims(product: ReadProduct, brief: str) -> list[ReadClaim]:
 async def read_change(model: Model, run: Run, registry: Registry, text: str) -> Registry:
     """Apply an owner's change. The new versions make every approval given before it void."""
     listing = "\n".join(f"{p.id}: {p.name}, price {p.price_usd}" for p in registry.products.values())
-    answer = await _ask(model, run, CHANGE_PROMPT, f"Products now:\n{listing}\n\nThe owner says:\n{text}", ReadChange)
+    named = {_flat(name): p.id for p in registry.products.values() for name in (p.id, p.name)}
+
+    def check(answer: ReadChange) -> str | None:
+        for change in answer.prices:
+            if _flat(change.product) not in named:
+                return f"there is no product '{change.product}', only {', '.join(registry.products)}"
+            if not _says_price(text, change.quote, change.price_usd):
+                return f"the new price {change.price_usd} with the quote '{change.quote}' is not in the owner's words"
+        if amounts(text) and not answer.prices and not any(amounts(rule.quote) for rule in answer.rules):
+            return "the owner names an amount. Give the new price, or a rule whose quote holds that amount"
+        return None
+
+    question = f"Products now:\n{listing}\n\nThe owner says:\n{text}"
+    answer = await _ask(model, run, CHANGE_PROMPT, question, ReadChange, check)
     products = dict(registry.products)
     for change in answer.prices:
-        if change.product not in products or not _says_price(text, change.quote, change.price_usd):
-            raise CannotRead(f"the new price {change.price_usd} for '{change.product}' is not in the owner's words")
-        products[change.product] = products[change.product].model_copy(update={"price_usd": change.price_usd})
+        id = named[_flat(change.product)]
+        products[id] = products[id].model_copy(update={"price_usd": change.price_usd})
     already = sum(rule.id.startswith("B") for rule in registry.owner.rules)
     rules = _new_rules(answer.rules, text, start=already + 1)
     tiers = _tighter(registry.owner.tiers, answer.ask_first, text)
@@ -144,16 +154,23 @@ def _tighter(tiers: dict[Kind, Tier], limits: list[ReadLimit], text: str) -> dic
 
 
 def _new_rules(rules: list[ReadRule], text: str, start: int) -> list[Rule]:
-    kept = [rule for rule in rules if _says(text, rule.quote)]
+    kept = [rule for rule in rules if rule.text and _says(text, rule.quote)]
     return [Rule(id=f"B{n}", scope="business", check="not_built", text=r.text) for n, r in enumerate(kept, start=start)]
 
 
-async def _ask(model: Model, run: Run, prompt: str, text: str, shape: type[_Read]):
-    answer = await model.ask(prompt, text, tier="writer", run_id=run.envelope["run_id"], agent="intake")
-    try:
-        return shape.model_validate(answer)
-    except ValidationError as error:
-        raise CannotRead(str(error)[:300]) from error
+async def _ask(model: Model, run: Run, prompt: str, text: str, shape: type[Answered], check=lambda answer: None):
+    """Ask, and send an answer that cannot be used back once with the reason."""
+    for _ in range(2):
+        raw = await model.ask(prompt, text, tier="writer", run_id=run.envelope["run_id"], agent="intake", at=run.now())
+        try:
+            answer = shape.model_validate(raw)
+            problem = check(answer)
+        except ValidationError as error:
+            problem = str(error)[:200]
+        if not problem:
+            return answer
+        text += f"\n\nYour last answer cannot be used: {problem}. Answer again in full."
+    raise CannotRead(f"{problem}. The model answered: {str(raw)[:250]}")
 
 
 def _flat(text: str) -> str:

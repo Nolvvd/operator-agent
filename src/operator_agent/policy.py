@@ -72,7 +72,7 @@ class Result(BaseModel):
     output: Any = None
 
 
-def _amounts(text: str) -> list[float]:
+def amounts(text: str) -> list[float]:
     found = []
     for match in _MONEY.finditer(text):
         raw = (match.group(1) or match.group(2)).replace(",", "").replace(" ", "").lower()
@@ -87,11 +87,13 @@ class PolicyGate:
         state: State,
         tell_owner: Callable[[Action], None] = lambda action: None,
         stopped: Callable[[], bool] | None = None,
+        company_problem: Callable[[Action], str | None] = lambda action: None,
     ):
         self._load = load  # called on every check, so an owner's change counts at once
         self.state = state
         self.tell_owner = tell_owner
         self._stopped = stopped or state.is_stopped
+        self._company_problem = company_problem  # rule R9 needs the pipeline, which only a run has
 
     async def run(self, action: Action, tool: Callable[[Action], Awaitable[Any]]) -> Result:
         """Check the action, then call the tool only if the gate allows it."""
@@ -144,6 +146,9 @@ class PolicyGate:
             if self.state.has_opted_out(action.person):
                 return _no("R1", f"{action.person} asked to be left alone")
 
+        if problem := self._company_problem(action):
+            return _no("R9", problem)
+
         product = None
         if action.product is not None:
             product = registry.products.get(action.product)
@@ -189,15 +194,18 @@ def _price_problem(action: Action, product: Product | None) -> Decision | None:
             return _no("R2", f"{action.kind} must name a product and a price")
         if action.kind is Kind.SEND_QUOTE and action.price_usd != product.price_usd:
             return _no("R2", f"price {action.price_usd} is not the product price {product.price_usd}")
+        if action.kind is Kind.SEND_QUOTE and action.price_usd not in amounts(action.body):
+            return _no("R2", f"the quote does not state its price, USD {action.price_usd}")
     elif action.price_usd is not None:
         return _no("R2", f"{action.kind} may not carry a price")
 
     # Read the text too: the model can write a price it did not declare.
     if action.kind in CONTACTS_PERSON:
-        for amount in _amounts(action.body):
+        written = f"{action.subject}\n{action.body}"
+        for amount in amounts(written):
             if amount != action.price_usd:
                 return _no("R2", f"the text says {amount:g}, which is not a declared price")
-        if action.kind is not Kind.SEND_DISCOUNT and _PERCENT_OFF.search(action.body):
+        if action.kind is not Kind.SEND_DISCOUNT and _PERCENT_OFF.search(written):
             return _no("R2", "the text offers a discount")
     return None
 

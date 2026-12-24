@@ -13,8 +13,9 @@ does_not_do:
   - medical advice
 
 # Evidence paths are inside github.com/Nolvvd/agent-factory-harness.
+# An id is seen by the agents, so it never names a client.
 claims:
-  - id: larkspur-94
+  - id: best-run-94
     text: In its best graded run for a client it had not seen before, the desk scored 94 out of 100 and got 40 of 42 cases right.
     evidence: docs/debriefs/larkspur-run4.md
     tested_on: affeca9
@@ -27,7 +28,7 @@ claims:
     evidence: checks/planted_bugs/RESULTS.txt
     tested_on: affeca9
   # Stale on purpose: this run used older code, so the gate blocks the claim.
-  - id: halden-95
+  - id: outdoor-shop-95
     text: The refund desk scored 95 out of 100 for an outdoor shop.
     evidence: RESULTS.md
     tested_on: 2ac2046

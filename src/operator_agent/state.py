@@ -98,6 +98,15 @@ class State:
             for a in waiting
         )
 
+    def sent_discount(self, person: str, price: int | None) -> bool:
+        """Whether the owner approved this lower price for this person, and it was sent."""
+        rows = self.db.execute("SELECT action FROM approvals WHERE status = 'used'").fetchall()
+        used = [json.loads(action) for (action,) in rows]
+        return any(
+            a["kind"] == "send_discount" and person_key(a["person"] or "") == person_key(person) and a["price_usd"] == price
+            for a in used
+        )
+
     def void_pending(self, event_id: str) -> list[str]:
         """An owner's change cancels what was waiting. Returns the saved actions, the same ones if asked again."""
         self.db.execute("UPDATE approvals SET status = 'void', decided_by = ? WHERE status = 'pending'", (event_id,))

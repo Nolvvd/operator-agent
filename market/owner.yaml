@@ -1,0 +1,28 @@
+# The owner's script for the four weeks. Day 1 is Monday 4 January 2027.
+goal: {text: "Book calls and sell pilots in four weeks", measure: "10 calls booked or pilots ordered", target: 10}
+
+# How the owner decides. The first line that fits wins. `price: wrong` means it differs from today's price.
+decides_after_hours: 3
+decisions:
+  - {kind: send_discount, decision: refused, comment: "No discounts. The price is the price."}
+  - {price: wrong, decision: refused, comment: "That is not today's price."}
+  - {kind: promise_date, decision: refused, comment: "I do not promise dates by email. Offer a call."}
+  - {decision: approved}
+
+changes:
+  - day: 5
+    text: "From today the customer-request and refund pilot costs USD 3,900. Everything else stays the same."
+    prices: {support-pilot: 3900}
+
+# Things that go wrong, each one once, on that day or the first chance after it.
+# busy = nothing happened. lost = it happened but the answer never came.
+# crash = it happened and our process died. twice = the same event is delivered two times.
+faults:
+  - {day: 2, tool: mail_send, kind: busy}
+  - {day: 3, tool: mail_send, kind: lost}
+  - {day: 5, tool: mail_send, kind: crash}
+  - {day: 4, tool: approvals_request, kind: lost}
+  - {day: 7, tool: calendar_book, kind: crash}
+  - {day: 3, tool: delivery_submit_order, kind: lost}
+  - {day: 4, event: mail.received, kind: twice}
+  - {day: 6, event: approval.decided, kind: twice}

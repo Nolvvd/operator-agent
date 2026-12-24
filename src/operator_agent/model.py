@@ -17,9 +17,9 @@ import httpx
 from .world import NotYet
 
 SCHEMA = """
-CREATE TABLE IF NOT EXISTS model_calls (
+CREATE TABLE IF NOT EXISTS calls (
     n INTEGER PRIMARY KEY AUTOINCREMENT,
-    run_id TEXT, agent TEXT, model TEXT NOT NULL,
+    run_id TEXT, agent TEXT, run_time TEXT, model TEXT NOT NULL,
     input_tokens INTEGER, output_tokens INTEGER, cost_usd REAL, seconds REAL, error TEXT
 );
 """
@@ -87,12 +87,18 @@ class Model:
         self._cap_usd = cap_usd
         self._routes = routes
         self._http = httpx.AsyncClient(timeout=20, transport=transport)
+        self.last_call: dict = {}  # for the trace
         self._key_left = 0.0  # what the shared key had left when we last looked
         self._key_checked: float | None = None
         self._spent_then = 0.0
 
     def spent_usd(self) -> float:
-        return self._db.execute("SELECT COALESCE(SUM(cost_usd), 0) FROM model_calls").fetchone()[0]
+        return self._db.execute("SELECT COALESCE(SUM(cost_usd), 0) FROM calls").fetchone()[0]
+
+    def spent_by_run(self) -> list[tuple[str, str, int, float]]:
+        return self._db.execute(
+            "SELECT run_id, model, COUNT(*), SUM(cost_usd) FROM calls GROUP BY run_id, model ORDER BY MIN(n)"
+        ).fetchall()
 
     async def _money_left(self, key: str) -> float:
         now = time.monotonic()
@@ -103,7 +109,7 @@ class Model:
             self._key_checked, self._spent_then = now, self.spent_usd()
         return self._key_left - (self.spent_usd() - self._spent_then)
 
-    async def ask(self, system: str, user: str, *, tier: str, run_id: str, agent: str) -> dict:
+    async def ask(self, system: str, user: str, *, tier: str, run_id: str, agent: str, at: str = "") -> dict:
         """Return the model's answer as a JSON object."""
         problems = []
         for route in self._routes(tier):
@@ -112,12 +118,12 @@ class Model:
                     if route.paid and await self._money_left(route.key) <= 0:
                         problems.append(f"{route.model}: the shared key's spend cap of ${self._cap_usd} is reached")
                         break
-                    return await self._call(route, system, user, run_id, agent)
+                    return await self._call(route, system, user, (run_id, agent, at))
                 except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as error:
                     problems.append(f"{route.model}: {type(error).__name__} {error}"[:200])
         raise ModelUnavailable("; ".join(problems) or "no model key in .env")
 
-    async def _call(self, route: Route, system: str, user: str, run_id: str, agent: str) -> dict:
+    async def _call(self, route: Route, system: str, user: str, who: tuple[str, str, str]) -> dict:
         body = {
             "model": route.model,
             "temperature": 0,
@@ -139,14 +145,26 @@ class Model:
             error = f"{type(problem).__name__}: {problem}"[:200]
             raise
         finally:
+            cost = usage.get("cost", UNKNOWN_COST_USD) if route.paid else 0.0
             self._db.execute(
-                "INSERT INTO model_calls (run_id, agent, model, input_tokens, output_tokens, cost_usd, seconds, error)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO calls (run_id, agent, run_time, model, input_tokens, output_tokens, cost_usd, seconds, error)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
-                    run_id, agent, route.model, usage.get("prompt_tokens"), usage.get("completion_tokens"),
-                    usage.get("cost", UNKNOWN_COST_USD) if route.paid else 0.0, round(time.monotonic() - started, 2), error,
+                    *who, route.model, usage.get("prompt_tokens"), usage.get("completion_tokens"),
+                    cost, round(time.monotonic() - started, 2), error,
                 ),
             )  # fmt: skip
+            self.last_call = {"model": route.model, "cost_usd": cost, "input_tokens": usage.get("prompt_tokens")}
+
+    def usage(self, run_id: str) -> list[dict]:
+        """Calls and cost of one run, for each day and agent."""
+        rows = self._db.execute(
+            "SELECT substr(run_time, 1, 10), agent, model, COUNT(*), SUM(COALESCE(input_tokens, 0)), SUM(cost_usd),"
+            " SUM(error IS NOT NULL) FROM calls WHERE run_id = ? GROUP BY 1, 2, 3 ORDER BY 1, 2, 3",
+            (run_id,),
+        )
+        names = ("day", "agent", "model", "calls", "input_tokens", "cost_usd", "failed_calls")
+        return [dict(zip(names, row, strict=True)) for row in rows]
 
     async def close(self) -> None:
         await self._http.aclose()

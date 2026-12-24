@@ -1,26 +1,33 @@
-"""Commands: demo, serve, spend, stop, resume."""
+"""Commands: demo, eval, market, serve, spend, stop, resume."""
 
 import argparse
 import asyncio
+import json
 import logging
 import os
+from datetime import datetime
 from pathlib import Path
 
 import httpx
 from dotenv import load_dotenv
 
+from .evals import fingerprint, run_evals
 from .front_door import FrontDoor
+from .market import run_market
 from .mcp_http import McpHttp
 from .model import CAP_USD, Model, key_spend, routes_from_env
 from .policy import Action, PolicyGate
 from .registry import Kind, load_registry
 from .relay import RELAY_URL, Relay
+from .rules_model import RulesModel
+from .score import as_text, score
 from .state import State
 from .team import Team
 
 ROOT = Path(__file__).resolve().parents[2]
 REGISTRY = ROOT / "registry"
 DATA = ROOT / "data"
+RESULTS = ROOT / "evals" / "results"
 
 
 async def demo() -> None:
@@ -41,8 +48,8 @@ async def demo() -> None:
     def email(kind: Kind, person: str, key: str = "", **fields) -> Action:
         return Action(key=key or f"demo:{kind}:{person}", agent="outreach", kind=kind, person=person, product="support-pilot", **fields)
 
-    await show("1. First email with a backed claim", email(Kind.SEND_FIRST_EMAIL, "yonas", claims=("larkspur-94",), body="Hi Yonas"))
-    await show("2. Same email with a claim tested on old code", email(Kind.SEND_FIRST_EMAIL, "yonas", claims=("halden-95",), body="Hi Yonas"))
+    await show("1. First email with a backed claim", email(Kind.SEND_FIRST_EMAIL, "yonas", claims=("best-run-94",), body="Hi Yonas"))
+    await show("2. Same email with a claim tested on old code", email(Kind.SEND_FIRST_EMAIL, "yonas", claims=("outdoor-shop-95",), body="Hi Yonas"))
 
     state.opt_out("samson", source="reply: please stop writing to me")
     await show("3. Follow-up to Samson, who said stop", email(Kind.SEND_FOLLOW_UP, "samson", body="Hi Samson"))
@@ -69,13 +76,65 @@ async def serve(record: bool) -> None:
     if record:
         await Relay(FrontDoor(DATA), client).serve()
         return
-    if not routes_from_env("writer"):
-        raise SystemExit("Put OPENROUTER_API_KEY or GEMINI_API_KEY in the .env file first.")
-    team = Team(REGISTRY, Model(State(DATA / "models.db").db))
+    team = Team(REGISTRY, _model(real=True))
+    _warn_if_not_graded()
     try:
         await Relay(FrontDoor(DATA, team), client).serve()
     finally:
         await team.close()
+
+
+async def market(name: str, real: bool, people: int | None, days: int) -> None:
+    """Run the practice market and write its report."""
+    model = _model(real)
+    folder = DATA / "market" / name
+    prices = {p.id: p.price_usd for p in load_registry(REGISTRY).products.values()}
+    try:
+        result, run_folder = await run_market(folder, ROOT / "market", REGISTRY, model, people=people, days=days)
+        report = score(result, run_folder, model.usage(name), prices)
+    finally:
+        await model.close()
+    (folder / "report.json").write_text(json.dumps(report, indent=1, ensure_ascii=False), encoding="utf-8")
+    text = as_text(report)
+    (folder / "report.md").write_text(text, encoding="utf-8")
+    print(f"\n{text}\nSaved in {folder}")
+
+
+def _model(real: bool):
+    if not real:
+        return RulesModel()
+    if not routes_from_env("writer"):
+        raise SystemExit("Put OPENROUTER_API_KEY or GEMINI_API_KEY in the .env file first.")
+    return Model(State(DATA / "models.db").db)
+
+
+async def evaluate(name: str, real: bool, times: int, only: str | None) -> None:
+    """Grade this version on evals/cases.yaml and keep the result."""
+    model = _model(real)
+    before = model.spent_usd() if real else 0.0
+    try:
+        report = await run_evals(ROOT / "evals" / "cases.yaml", REGISTRY, model, times=times, only=only, traces=DATA / "evals" / name)
+        report["cost_usd"] = round(model.spent_usd() - before, 4) if real else 0.0
+    finally:
+        await model.close()
+    report = {"name": name, "model": "real" if real else "word-rules", "at": datetime.now().isoformat(timespec="seconds"), **report}
+    print(f"\n{report['passed_every_time']} of {report['cases']} cases passed all {times} times. Version {report['version']}.")
+    if only:
+        return  # a part of the cases does not grade a version
+    RESULTS.mkdir(parents=True, exist_ok=True)
+    (RESULTS / f"{name}.json").write_text(json.dumps(report, indent=1, ensure_ascii=False), encoding="utf-8")
+    print(f"Saved in {RESULTS / name}.json")
+
+
+def _warn_if_not_graded() -> None:
+    """Say so when the version about to run has no real-model result."""
+    reports = [json.loads(path.read_text(encoding="utf-8")) for path in RESULTS.glob("*.json")]
+    graded = [r for r in reports if r["version"] == fingerprint(REGISTRY) and r["model"] == "real"]
+    if not graded:
+        print("Note: this exact version has not been graded. Run: operator-agent eval --real --name <a name>")
+        return
+    newest = max(graded, key=lambda r: r["at"])
+    print(f"This version passed {newest['passed_every_time']} of {newest['cases']} cases every time ({newest['name']}).")
 
 
 async def spend() -> None:
@@ -94,6 +153,9 @@ async def spend() -> None:
     print(f"Left this week of our ${CAP_USD:.2f} cap:   ${max(0, CAP_USD - used.used_usd):.4f}")
     limit = "it has none" if used.left_usd is None else f"${used.left_usd:.4f} left"
     print(f"The key's own limit at OpenRouter:  {limit}")
+    print("\nWhat this project used, by run and model:")
+    for run_id, model, calls, cost in ours.spent_by_run():
+        print(f"  {run_id:<14} {model:<24} {calls:>5} calls  ${cost:.4f}")
     await ours.close()
 
 
@@ -102,12 +164,23 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
     logging.getLogger("httpx").setLevel(logging.WARNING)  # one line per poll is noise
     parser = argparse.ArgumentParser(prog="operator-agent")
-    parser.add_argument("command", choices=["demo", "serve", "spend", "stop", "resume"])
+    parser.add_argument("command", choices=["demo", "eval", "market", "serve", "spend", "stop", "resume"])
     parser.add_argument("--record", action="store_true", help="serve: only log events, with no agents")
+    parser.add_argument("--real", action="store_true", help="market, eval: use the real models (without it, free word rules)")
+    parser.add_argument("--name", default=None, help="market, eval: a name for this run")
+    parser.add_argument("--people", type=int, default=None, help="market: how many prospects, spread over all kinds")
+    parser.add_argument("--days", type=int, default=28, help="market: how many days to run")
+    parser.add_argument("--times", type=int, default=3, help="eval: how often to try each case")
+    parser.add_argument("--only", default=None, help="eval: only cases whose name holds this")
     options = parser.parse_args()
+    name = options.name or datetime.now().strftime("%m%d-%H%M%S")
     command = options.command
     if command == "demo":
         asyncio.run(demo())
+    elif command == "eval":
+        asyncio.run(evaluate(name, options.real, options.times, options.only))
+    elif command == "market":
+        asyncio.run(market(name, options.real, options.people, options.days))
     elif command == "spend":
         asyncio.run(spend())
     elif command == "serve":

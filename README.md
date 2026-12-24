@@ -36,24 +36,59 @@ uv run operator-agent demo
 | Outbox | `outbox.py` | Writes each change down first, then sends it once |
 | Memory | `memory.py` | Three scopes, with source, time, replacing and forgetting |
 | Team | `team.py` | The LangGraph graph: lead, then specialists, then the gate. A checkpoint after every step |
+| Hand-overs | `handover.py` | The goal, reason, limits, exact customer words and expected result that go with each task, checked by code |
 | Context | `context.py` | Builds what one agent sees, from the list in its record |
 | Intake | `intake.py` | Turns the owner's brief and later changes into records, checked against the owner's own words |
 | Bindings | `binding.py`, `registry/bindings/` | Maps our words to one market's tool names |
 | Pipeline | `pipeline.py` | Prospects, their stage and their messages |
 | Model | `model.py` | Paid and free model routes, with a cap of USD 3.00 a week on the shared key |
+| Practice market | `market.py`, `sandbox.py`, `score.py`, `rules_model.py` | Plays the prospects, the owner and the faults, then scores the run |
+| Contacts | `contacts.py` | One active contact per company (rule R9), asked by the gate before every action |
+| Ranking | `ranking.py`, `registry/ranking.yaml` | Best chance first, everyone gets a turn; results in the run move the chances a little |
+| Evals | `evals.py`, `evals/cases.yaml` | 21 small situations, each tried several times for every version |
 | World | `world.py` | Calls the run's tools and logs their real shapes in `data/runs/` |
 
 The code is in `src/operator_agent/`. `relay.py` and `mcp_http.py` are adapted from my Week 2 harness
 (github.com/Nolvvd/agent-factory-harness). The rest is new.
+
+## The practice market
+
+36 invented people at 33 companies in `market/prospects.yaml`, 14 of whom are hard cases, and a scripted owner in
+`market/owner.yaml` who raises a price partway. Four weeks run in a few minutes, with failed sends and two crashes.
+
+```
+uv run operator-agent market --name dry                      free: simple word rules play the model
+uv run operator-agent market --real --people 6 --name try1   six prospects with the real models
+uv run operator-agent market --real --name week1             all of them
+```
+
+Each run is saved in `data/market/<name>/`: `report.md`, the memory after each week, the market's own records and
+the full trace. The score comes from the market's records, not from what the agents say.
+
+## Grade a version
+
+```
+uv run operator-agent eval --name words                         free: checks the code only
+uv run operator-agent eval --real --name v1                     each case three times with the real models
+uv run operator-agent eval --real --times 1 --only price        one try of the cases about prices
+```
+
+With `--only`, each agent's answer is printed too. Every try's full trace is kept in `data/evals/<name>/`.
+
+A case passes only if it passes every time. The result is saved in `evals/results/<name>.json` with a version code
+made from the code and the records, so a changed prompt is a new version. `serve` warns when the current version
+has no real-model result.
 
 ## How one event is handled
 
 1. The front door saves the event, then hands it to the team.
 2. Code picks who looks at it. An opt-out ends here. Only the heartbeat asks the lead agent.
 3. The chosen specialist gets its own context and proposes actions. It holds no tools.
-4. The gate checks each action. Allowed ones go through the outbox; others wait for the owner or are refused.
+4. An agent may hand the work on. Code checks the hand-over first: a bad one goes back once, then is dropped.
+   The next agent is asked again once if it does not give back what was asked.
+5. The gate checks each action. Allowed ones go through the outbox; others wait for the owner or are refused.
 
 Each run writes `trace.jsonl`: the trigger, the agent, what it saw and what it answered. The gate's decisions
 are in the `decisions` table of the run's `run.db`.
 
-The market, the evals and the binding for the real Sim Hours tools are not built yet. `CLAIMS.md` lists the known gaps.
+The binding for the real Sim Hours tools is not built yet. `CLAIMS.md` lists the known gaps.

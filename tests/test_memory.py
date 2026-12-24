@@ -34,3 +34,9 @@ def test_forget_erases_old_versions_too(memory):
     assert memory.forget("prospect", "yonas") == 2
     assert memory.recall("prospect", "yonas") == []
     assert memory._db.execute("SELECT DISTINCT text FROM memory").fetchall() == [("",)]
+
+
+def test_a_name_with_a_capital_is_the_same_person(memory):
+    memory.remember("work", "Yonas", "pilot order", "ordered", source="e1", at="2026-12-28T09:00:00Z")
+    assert [e.text for e in memory.recall("work", "yonas")] == ["ordered"]
+    assert memory.forget("work", "YONAS") == 1

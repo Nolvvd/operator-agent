@@ -35,7 +35,9 @@ class Market(FakeServer):
 
     def __init__(self, prospects=("Yonas",)):
         super().__init__({name: self._write(name) for name in self.WRITES})
-        self.tools["pipeline_list"] = lambda args: {"prospects": [{"id": p, "company": f"{p}'s shop"} for p in prospects]}
+        self.tools["pipeline_list"] = lambda args: {
+            "prospects": [p if isinstance(p, dict) else {"id": p, "company": f"{p}'s shop"} for p in prospects]
+        }
         self.schemas = {name: {"idempotency_key": {}} if name in self.WRITES else {} for name in self.tools}
         self.done = defaultdict(list)  # tool -> the writes that really happened
         self.crash_on = None  # a tool that acts and then takes our process down, once
@@ -70,7 +72,7 @@ class Script:
         if self.down:
             return httpx.Response(503)
         system, user = (m["content"] for m in json.loads(request.content)["messages"])
-        agent = system.split()[3] if system.startswith("You are the") else "intake"
+        agent = system.split()[3] if system.startswith("You are the") else "ranking" if system.startswith("You sort") else "intake"
         self.asked.append((agent, system, user))
         answer = self.answers[agent].pop(0) if self.answers[agent] else {}
         return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(answer)}}]})

@@ -71,14 +71,14 @@ def _offer(run: Run, registry: Registry, person: str | None) -> str:
     for product in registry.products.values():
         if product.status != "live":
             continue
-        claims = [f"  claim {c.id}: {c.text}" for c in product.claims if c.tested_on == product.version]
+        claims = [f'  result you may tell: {c.text} (for the "claims" field only: {c.id})' for c in product.claims if c.tested_on == product.version]
         parts.append(
             "\n".join([
                 f"product {product.id}: {product.name}. {product.delivers}",
                 f"  exact price: {product.price_usd}",
                 f"  does not do: {'; '.join(product.does_not_do) or 'nothing listed'}",
                 f"  known gaps: {'; '.join(product.known_gaps) or 'nothing listed'}",
-                *(claims or ["  no claims about results are allowed"]),
+                *(claims or ["  no results to tell about this product yet"]),
             ])
         )
     return "\n".join(parts)
