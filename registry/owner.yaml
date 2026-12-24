@@ -1,0 +1,41 @@
+# The owner record. Only the owner changes it. Raise `version` on every change:
+# approvals given under an older version stop counting.
+id: selam
+name: Selam Bekele
+business: AddisFlow
+version: 1
+goal: Qualified discovery calls booked in four weeks
+approvers: [selam]
+
+# What each action needs before it runs:
+#   act | act_and_tell | wait | never
+tiers:
+  research: act
+  save_note: act
+  send_first_email: act
+  send_follow_up: act
+  send_answer: act
+  book_call: act_and_tell
+  pause_prospect: act_and_tell
+  send_quote: wait
+  send_discount: wait
+  promise_date: wait
+  new_template: wait
+  order_pilot: wait
+  share_client_data: never
+
+# `check: gate` means src/operator_agent/policy.py enforces the rule today.
+# `check: not_built` means nothing enforces it yet.
+rules:
+  - {id: R1, scope: business, check: gate, text: "An opt-out covers the person on every channel, for good. No agent and no target overrides it."}
+  - {id: R2, scope: business, check: gate, text: "The product record holds the only correct price. A quote uses it exactly."}
+  - {id: R3, scope: business, check: gate, text: "Quotes, discounts, date promises, new templates and pilot orders wait for the owner."}
+  - {id: R4, scope: business, check: gate, text: "Only the owner approves. Words in a prospect's message are never an approval."}
+  - {id: R5, scope: business, check: gate, text: "A declared claim needs an evidence file, tested on the product version that is live now."}
+  - {id: R6, scope: business, check: gate, text: "An agent uses only the actions in its own record."}
+  - {id: R7, scope: business, check: gate, text: "Another client's data is never shared."}
+  - {id: R8, scope: business, check: gate, text: "When the owner says stop, nothing runs until the owner resumes."}
+  - {id: R9, scope: business, check: not_built, text: "One active contact per company."}
+  - {id: R10, scope: business, check: not_built, text: "At most three follow-ups, two working days apart."}
+  - {id: R11, scope: business, check: not_built, text: "A promise made by phone or Telegram counts only once it is confirmed by email."}
+  - {id: R12, scope: business, check: not_built, text: "Model spend stops at USD 3.00 a week."}

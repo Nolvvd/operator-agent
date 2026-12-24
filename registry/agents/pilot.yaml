@@ -1,0 +1,4 @@
+id: pilot
+version: 1
+role: Turns an agreed pilot into one order and keeps the customer informed.
+actions: [save_note, order_pilot, send_answer]

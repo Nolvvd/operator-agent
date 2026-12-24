@@ -1,0 +1,4 @@
+id: outreach
+version: 1
+role: Writes first emails, follow-ups and quotes.
+actions: [send_first_email, send_follow_up, send_quote, send_discount, new_template]

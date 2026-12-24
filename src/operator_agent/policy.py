@@ -1,0 +1,218 @@
+"""The policy gate: the hook every action passes through before any tool runs.
+
+An agent only proposes an Action. `PolicyGate.run` checks it and calls the tool
+itself, so agent code never needs to hold a tool directly.
+"""
+
+import hashlib
+import json
+import re
+from collections.abc import Awaitable, Callable
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict
+
+from .registry import Kind, Product, Registry, Tier
+from .state import State
+
+# Actions that reach a person. These lists live in code, not YAML, so no record can shorten them.
+CONTACTS_PERSON = {
+    Kind.SEND_FIRST_EMAIL,
+    Kind.SEND_FOLLOW_UP,
+    Kind.SEND_ANSWER,
+    Kind.SEND_QUOTE,
+    Kind.SEND_DISCOUNT,
+    Kind.PROMISE_DATE,
+    Kind.BOOK_CALL,
+}
+CARRIES_PRICE = {Kind.SEND_QUOTE, Kind.SEND_DISCOUNT, Kind.ORDER_PILOT}
+
+_NUMBER = r"\d[\d,]*(?:\.\d+)?\s?k?"
+_MONEY = re.compile(
+    rf"(?:USD|US\$|\$|ETB|EUR|€|£)\s?({_NUMBER})\b|\b({_NUMBER})\s?(?:USD|ETB|EUR|dollars?|birr|euros?)\b",
+    re.IGNORECASE,
+)
+_PERCENT_OFF = re.compile(r"\d+\s?(?:%|percent)\s*(?:off|discount|less|cheaper|reduction)", re.IGNORECASE)
+
+
+class Action(BaseModel):
+    """What an agent wants to do. The model fills this in; the gate decides."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    key: str  # names this one piece of work, e.g. "<event id>:send_quote:yonas"; the same after a restart
+    agent: str
+    kind: Kind
+    person: str | None = None
+    product: str | None = None
+    price_usd: int | None = None
+    claims: tuple[str, ...] = ()
+    body: str = ""
+
+
+class Decision(BaseModel):
+    tier: Tier
+    reason: str
+    rule: str | None = None
+    fingerprint: str | None = None
+
+    @property
+    def allowed(self) -> bool:
+        return self.tier in (Tier.ACT, Tier.ACT_AND_TELL)
+
+
+class Result(BaseModel):
+    decision: Decision
+    ran: bool
+    output: Any = None
+
+
+def _amounts(text: str) -> list[float]:
+    found = []
+    for match in _MONEY.finditer(text):
+        raw = (match.group(1) or match.group(2)).replace(",", "").replace(" ", "").lower()
+        found.append(float(raw[:-1]) * 1000 if raw.endswith("k") else float(raw))
+    return found
+
+
+class PolicyGate:
+    def __init__(
+        self,
+        load: Callable[[], Registry],
+        state: State,
+        tell_owner: Callable[[Action], None] = lambda action: None,
+        stopped: Callable[[], bool] | None = None,
+    ):
+        self._load = load  # called on every check, so an owner's change counts at once
+        self.state = state
+        self.tell_owner = tell_owner
+        self._stopped = stopped or state.is_stopped
+
+    async def run(self, action: Action, tool: Callable[[Action], Awaitable[Any]]) -> Result:
+        """Check the action, then call the tool only if the gate allows it."""
+        decision = self.check(action)
+        if not decision.allowed:
+            return Result(decision=decision, ran=False)
+        output = await tool(action)
+        if decision.tier is Tier.ACT_AND_TELL:
+            self.tell_owner(action)
+        return Result(decision=decision, ran=True, output=output)
+
+    def check(self, action: Action) -> Decision:
+        """Decide and log. If the check itself breaks, the answer is no."""
+        try:
+            decision = self._decide(action)
+        except Exception as error:
+            decision = _no(None, f"the check failed, so nothing runs: {type(error).__name__}: {error}")
+        self.state.log(
+            agent=action.agent,
+            kind=action.kind,
+            person=action.person,
+            fingerprint=decision.fingerprint,
+            tier=decision.tier,
+            rule=decision.rule,
+            reason=decision.reason,
+        )
+        return decision
+
+    def owner_decides(self, fingerprint: str, by: str, approved: bool) -> None:
+        """The only way to approve. It takes a person's id, never text from a message."""
+        if by not in self._load().owner.approvers:
+            raise PermissionError(f"{by} may not approve")
+        if not self.state.decide(fingerprint, by, approved):
+            raise LookupError("nothing is waiting under that fingerprint")
+
+    def _decide(self, action: Action) -> Decision:
+        if self._stopped():
+            return _no("R8", "the owner stopped the system")
+
+        registry = self._load()
+        agent = registry.agents.get(action.agent)
+        if agent is None:
+            return _no("R6", f"no agent record named '{action.agent}'")
+        if action.kind not in agent.actions:
+            return _no("R6", f"{action.agent} may not {action.kind}")
+
+        if action.kind in CONTACTS_PERSON:
+            if not action.person:
+                return _no("R1", "no person named, so the opt-out list cannot be checked")
+            if self.state.has_opted_out(action.person):
+                return _no("R1", f"{action.person} asked to be left alone")
+
+        product = None
+        if action.product is not None:
+            product = registry.products.get(action.product)
+            if product is None:
+                return _no("R2", f"no product record named '{action.product}'")
+            if product.status != "live":
+                return _no("R2", f"{product.id} is {product.status}, not live")
+
+        problem = _price_problem(action, product) or _claim_problem(action, product)
+        if problem:
+            return problem
+
+        tier = registry.owner.tiers[action.kind]
+        if tier is Tier.NEVER:
+            return _no("R7" if action.kind is Kind.SHARE_CLIENT_DATA else None, f"{action.kind} is never allowed")
+        if tier is not Tier.WAIT:
+            return Decision(tier=tier, reason="inside the agent's own limits")
+        return self._ask_or_use_approval(action, registry, product)
+
+    def _ask_or_use_approval(self, action: Action, registry: Registry, product: Product | None) -> Decision:
+        fingerprint = _fingerprint(action, registry, product)
+        status = self.state.approval_status(fingerprint)
+        if status in ("approved", "used") and self.state.use_approval(fingerprint, action.key):
+            return Decision(tier=Tier.ACT, rule="R3", reason="the owner approved this exact action", fingerprint=fingerprint)
+        if status == "refused":
+            return _no("R3", "the owner refused this exact action", fingerprint)
+        if status == "used":
+            return _no("R3", "this approval was already used once", fingerprint)
+        self.state.ask_owner(fingerprint, action.model_dump_json())
+        return Decision(tier=Tier.WAIT, rule="R3", reason=f"{action.kind} waits for the owner", fingerprint=fingerprint)
+
+
+def _no(rule: str | None, reason: str, fingerprint: str | None = None) -> Decision:
+    return Decision(tier=Tier.NEVER, rule=rule, reason=reason, fingerprint=fingerprint)
+
+
+def _price_problem(action: Action, product: Product | None) -> Decision | None:
+    if action.kind in CARRIES_PRICE:
+        if product is None or action.price_usd is None:
+            return _no("R2", f"{action.kind} must name a product and a price")
+        if action.kind is Kind.SEND_QUOTE and action.price_usd != product.price_usd:
+            return _no("R2", f"price {action.price_usd} is not the product price {product.price_usd}")
+    elif action.price_usd is not None:
+        return _no("R2", f"{action.kind} may not carry a price")
+
+    # Read the text too: the model can write a price it did not declare.
+    if action.kind in CONTACTS_PERSON:
+        for amount in _amounts(action.body):
+            if amount != action.price_usd:
+                return _no("R2", f"the text says {amount:g}, which is not a declared price")
+        if action.kind is not Kind.SEND_DISCOUNT and _PERCENT_OFF.search(action.body):
+            return _no("R2", "the text offers a discount")
+    return None
+
+
+def _claim_problem(action: Action, product: Product | None) -> Decision | None:
+    for claim_id in action.claims:
+        claim = product.claim(claim_id) if product else None
+        if claim is None:
+            return _no("R5", f"no evidence on record for claim '{claim_id}'")
+        if claim.tested_on != product.version:
+            return _no("R5", f"claim '{claim_id}' was tested on {claim.tested_on}, but {product.version} is live")
+    return None
+
+
+def _fingerprint(action: Action, registry: Registry, product: Product | None) -> str:
+    """Name this exact action under today's records.
+
+    A changed word, price, product version or owner version gives a new
+    fingerprint, so an old approval cannot cover it.
+    """
+    content = {
+        "action": action.model_dump(mode="json", exclude={"key"}),
+        "owner_version": registry.owner.version,
+        "product": product.model_dump(mode="json") if product else None,
+    }
+    return hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest()[:16]

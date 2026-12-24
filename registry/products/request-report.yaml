@@ -1,0 +1,14 @@
+# The second product: no software, no code change needed to add it.
+id: request-report
+name: Customer-request report
+owner: selam
+status: live
+version: "1"
+price_usd: 600           # planning assumption, not a market rate
+delivers: A written report on where customer requests get lost, in three days
+delivery_channel: owner-by-hand
+does_not_do:
+  - any software or integration
+claims: []               # nothing measured yet, so agents may claim nothing about results
+known_gaps:
+  - It has not been delivered to anyone yet.

@@ -1,0 +1,4 @@
+id: lead
+version: 1
+role: Plans each prospect's next step and hands tasks to the specialists. Never writes to a prospect.
+actions: [save_note, pause_prospect]

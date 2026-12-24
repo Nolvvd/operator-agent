@@ -1,0 +1,4 @@
+id: research
+version: 1
+role: Finds companies that fit and saves each fact with its source. Never contacts anyone.
+actions: [research, save_note]

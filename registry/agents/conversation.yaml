@@ -1,0 +1,4 @@
+id: conversation
+version: 1
+role: Answers replies, records what people say, and books calls. Never quotes a price.
+actions: [save_note, send_answer, book_call, promise_date, pause_prospect]

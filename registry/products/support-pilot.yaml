@@ -1,0 +1,37 @@
+id: support-pilot
+name: Customer-request and refund pilot
+owner: selam
+status: live
+# The Week 2 harness commit whose code is live. Later commits changed documents only.
+version: affeca9
+price_usd: 3500          # planning assumption, not a market rate
+delivers: One tested desk that answers customer requests and refunds, in two weeks
+delivery_channel: factory-contract-v1
+does_not_do:
+  - accounting exports
+  - route planning
+  - medical advice
+
+# Evidence paths are inside github.com/Nolvvd/agent-factory-harness.
+claims:
+  - id: larkspur-94
+    text: In its best graded run for a client it had not seen before, the desk scored 94 out of 100 and got 40 of 42 cases right.
+    evidence: docs/debriefs/larkspur-run4.md
+    tested_on: affeca9
+  - id: no-double-payment
+    text: In that run nothing was paid twice, across 312 checks.
+    evidence: docs/debriefs/larkspur-run4.md
+    tested_on: affeca9
+  - id: owner-approval
+    text: Refunds above the client's limit wait for a person to approve them.
+    evidence: checks/planted_bugs/RESULTS.txt
+    tested_on: affeca9
+  # Stale on purpose: this run used older code, so the gate blocks the claim.
+  - id: halden-95
+    text: The refund desk scored 95 out of 100 for an outdoor shop.
+    evidence: RESULTS.md
+    tested_on: 2ac2046
+
+known_gaps:
+  - The release gate runs a health check, not the full checks.
+  - Two trick tickets in the best run were passed to a person, which was graded as wrong.
