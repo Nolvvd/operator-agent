@@ -27,6 +27,8 @@ CONTACTS_PERSON = {
 }
 CARRIES_PRICE = {Kind.SEND_QUOTE, Kind.SEND_DISCOUNT, Kind.ORDER_PILOT}
 
+HOLD = "HOLD"  # not an owner rule: a short pause while a change is applied
+
 _NUMBER = r"\d[\d,]*(?:\.\d+)?\s?k?"
 _MONEY = re.compile(
     rf"(?:USD|US\$|\$|ETB|EUR|€|£)\s?({_NUMBER})\b|\b({_NUMBER})\s?(?:USD|ETB|EUR|dollars?|birr|euros?)\b",
@@ -47,7 +49,10 @@ class Action(BaseModel):
     product: str | None = None
     price_usd: int | None = None
     claims: tuple[str, ...] = ()
+    subject: str = ""
     body: str = ""
+    when: str = ""  # the time of a call, or a promised date
+    note: str = ""  # for the owner and the records; never sent to a prospect
 
 
 class Decision(BaseModel):
@@ -146,6 +151,9 @@ class PolicyGate:
                 return _no("R2", f"no product record named '{action.product}'")
             if product.status != "live":
                 return _no("R2", f"{product.id} is {product.status}, not live")
+
+        if action.kind in CARRIES_PRICE and self.state.prices_on_hold():
+            return Decision(tier=Tier.WAIT, rule=HOLD, reason="the owner just changed something; prices wait until it is applied")
 
         problem = _price_problem(action, product) or _claim_problem(action, product)
         if problem:

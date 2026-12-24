@@ -17,16 +17,20 @@ WAITS_S = (0.5, 1, 2, 4)
 BUSY = {429, 500, 502, 503, 504}
 
 
+class NotYet(RuntimeError):
+    """Something is missing for the moment. The event stays open and the next tick tries it again."""
+
+
 class WorldRefused(RuntimeError):
     """The world said no. Trying again would not help."""
 
 
-class WorldUnavailable(RuntimeError):
+class WorldUnavailable(NotYet):
     """No usable answer came back. The action may or may not have happened."""
 
 
 class World:
-    def __init__(self, url: str, token: str, log_folder: Path, *, waits=WAITS_S, transport=None):
+    def __init__(self, url: str, token: str | None, log_folder: Path, *, waits=WAITS_S, transport=None):
         self._client = McpHttp(url, token, transport=transport)
         self._log_folder = log_folder
         self.waits = waits
@@ -35,7 +39,13 @@ class World:
     async def tools(self) -> dict[str, dict]:
         async with self._connecting:
             if not self._client.tools:
-                await self._client.connect()
+                try:
+                    await self._client.connect()
+                except httpx.TransportError as error:
+                    raise WorldUnavailable(f"{type(error).__name__}: {error}") from error
+                except McpError as error:
+                    kind = WorldUnavailable if error.http_status in BUSY else WorldRefused
+                    raise kind(str(error)) from error
                 self._log_folder.mkdir(parents=True, exist_ok=True)
                 listing = json.dumps(list(self._client.tools.values()), indent=2)
                 (self._log_folder / "tools.json").write_text(listing, encoding="utf-8")

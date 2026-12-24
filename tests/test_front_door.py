@@ -38,7 +38,10 @@ def make(tmp_path):
         def make_world(url, token, folder):
             return World(url, token, folder, waits=(0, 0), transport=world.transport())
 
-        return FrontDoor(tmp_path / "data", handler, make_world=make_world, **options)
+        async def after_the_start(run, event):
+            return "open" if event.kind == "session.started" else await handler(run, event)
+
+        return FrontDoor(tmp_path / "data", after_the_start, make_world=make_world, **options)
 
     return build
 
@@ -118,6 +121,39 @@ def test_a_new_run_starts_empty(make):
         assert not door.run.state.has_opted_out("samson")
         assert (await door.deliver(event()))["status"] == "handled"
         assert len(world.delivered) == 2
+
+    asyncio.run(go())
+
+
+def check_envelope():
+    """What Check contract really sent on 24 Dec: no operator_token, and a url that is not one."""
+    world = {"mcp_url": "check-mcp_url", "expires_at": "2026-01-05T08:00:00+00:00"}
+    return envelope("check-run_id") | {"world": world}
+
+
+def test_the_contract_check_can_start_a_session_without_a_token(make):
+    async def go():
+        door = make(FakeWorld())
+        first = await door.start_session(check_envelope())
+        assert first["accepted"] is True
+        assert await door.start_session(check_envelope()) == first
+        await door.settle()
+
+    asyncio.run(go())
+
+
+def test_a_contract_check_during_a_run_does_not_stop_that_run(make):
+    async def go():
+        world = FakeWorld()
+        door = make(world)
+        await door.start_session(check_envelope())
+        await door.start_session(envelope("market"))
+        await door.start_session(check_envelope())  # checked again, mid-run
+        await door.stop({"stop_id": "check-stop_id"})
+        assert (await door.status("market"))["state"] == "idle"
+        assert (await door.deliver(event(), "market"))["status"] == "handled"
+        assert world.delivered == ["answer to e1"]
+        await door.settle()
 
     asyncio.run(go())
 

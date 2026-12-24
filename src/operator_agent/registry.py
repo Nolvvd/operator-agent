@@ -26,6 +26,8 @@ class Kind(StrEnum):
     SEND_ANSWER = "send_answer"
     BOOK_CALL = "book_call"
     PAUSE_PROSPECT = "pause_prospect"
+    MARK_DECLINED = "mark_declined"
+    HAND_TO_OWNER = "hand_to_owner"
     SEND_QUOTE = "send_quote"
     SEND_DISCOUNT = "send_discount"
     PROMISE_DATE = "promise_date"
@@ -45,7 +47,7 @@ class Record(BaseModel):
 class Rule(Record):
     id: str
     scope: str
-    check: Literal["gate", "not_built"]
+    check: Literal["gate", "code", "not_built"]
     text: str
 
 
@@ -96,11 +98,28 @@ class Product(Record):
         return next((c for c in self.claims if c.id == claim_id), None)
 
 
+class Source(StrEnum):
+    """Everything an agent's context can be built from. An agent sees only what its record lists."""
+
+    GOAL = "goal"
+    RULES = "rules"
+    OFFER = "offer"
+    PIPELINE = "pipeline"
+    PERSON = "person"
+    THREAD = "thread"
+    ORDERS = "orders"
+
+
 class Agent(Record):
     id: str
     version: int
     role: str
+    model: Literal["fast", "writer"]
+    context: list[Source]
+    max_input_tokens: int = Field(gt=0)
     actions: list[Kind]
+    may_hand_to: list[str] = []
+    instructions: str
 
 
 class Registry(Record):
@@ -117,7 +136,19 @@ class Registry(Record):
         for product in self.products.values():
             if product.owner != self.owner.id:
                 raise ValueError(f"product {product.id} names unknown owner '{product.owner}'")
+        for agent in self.agents.values():
+            unknown = set(agent.may_hand_to) - set(self.agents)
+            if unknown:
+                raise ValueError(f"agent {agent.id} hands work to unknown agents: {sorted(unknown)}")
         return self
+
+
+def save_business(registry: Registry, folder: Path) -> None:
+    """Write the owner and product records of one run. The owner goes last: with it there, the set is complete."""
+    (folder / "products").mkdir(parents=True, exist_ok=True)
+    for name, record in [(f"products/{p.id}", p) for p in registry.products.values()] + [("owner", registry.owner)]:
+        text = yaml.safe_dump(record.model_dump(mode="json"), sort_keys=False, allow_unicode=True)
+        (folder / f"{name}.yaml").write_text(text, encoding="utf-8")
 
 
 def _read(path: Path) -> dict:
@@ -134,9 +165,9 @@ def _read_folder(folder: Path, schema: type[Record]) -> dict:
     return records
 
 
-def load_registry(folder: Path) -> Registry:
+def load_registry(folder: Path, agents_folder: Path | None = None) -> Registry:
     return Registry(
         owner=Owner.model_validate(_read(folder / "owner.yaml")),
         products=_read_folder(folder / "products", Product),
-        agents=_read_folder(folder / "agents", Agent),
+        agents=_read_folder(agents_folder or folder / "agents", Agent),
     )

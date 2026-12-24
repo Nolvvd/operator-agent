@@ -11,8 +11,9 @@ from typing import NamedTuple
 
 from .memory import Memory
 from .outbox import Outbox, Stopped
+from .pipeline import Pipeline
 from .state import State
-from .world import World
+from .world import NotYet, World
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS session (id INTEGER PRIMARY KEY CHECK (id = 1), envelope TEXT NOT NULL);
@@ -43,6 +44,7 @@ Handler = Callable[["Run", Event], Awaitable[str]]
 
 class Run:
     def __init__(self, folder: Path, envelope: dict | None, owner_stopped: Callable[[], bool], make_world=World):
+        self.folder = folder
         self.state = State(folder / "run.db")
         self.db = self.state.db
         self.db.executescript(SCHEMA)
@@ -51,9 +53,10 @@ class Run:
         self.envelope = json.loads(self.db.execute("SELECT envelope FROM session").fetchone()[0])
         self._owner_stopped = owner_stopped
         world = self.envelope["world"]
-        self.world = make_world(world["mcp_url"], world["operator_token"], folder)
+        self.world = make_world(world["mcp_url"], world.get("operator_token"), folder)
         self.outbox = Outbox(self.envelope["run_id"], self.db, self.world, self.stopped)
         self.memory = Memory(self.db)
+        self.pipeline = Pipeline(self.db)
         self._one_at_a_time = asyncio.Lock()
         self.busy: set[str] = set()
 
@@ -68,6 +71,11 @@ class Run:
     def keep_answer(self, key: str, answer: dict) -> dict:
         self.db.execute("INSERT OR IGNORE INTO answers VALUES (?, ?)", (key, json.dumps(answer)))
         return self.first_answer(key)
+
+    def now(self) -> str:
+        """The run's own clock: the time on the newest event."""
+        row = self.db.execute("SELECT virtual_now FROM events ORDER BY n DESC LIMIT 1").fetchone()
+        return row[0] if row else self.envelope["virtual_now"]
 
     # Events
     def record(self, event: Event) -> bool:
@@ -105,6 +113,8 @@ class Run:
             note = await handler(self, event)
         except Stopped:
             return False, "stopped"  # stays open, so a resume can finish it
+        except NotYet as error:
+            return False, f"{type(error).__name__}: {error}"[:500]  # stays open and uses up no attempt
         except Exception as error:
             note = f"{type(error).__name__}: {error}"[:500]
             status = "failed" if attempts + 1 >= MAX_ATTEMPTS else "open"

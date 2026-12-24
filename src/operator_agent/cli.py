@@ -1,4 +1,4 @@
-"""Commands: demo, serve, stop, resume."""
+"""Commands: demo, serve, spend, stop, resume."""
 
 import argparse
 import asyncio
@@ -6,14 +6,17 @@ import logging
 import os
 from pathlib import Path
 
+import httpx
 from dotenv import load_dotenv
 
 from .front_door import FrontDoor
 from .mcp_http import McpHttp
+from .model import CAP_USD, Model, key_spend, routes_from_env
 from .policy import Action, PolicyGate
 from .registry import Kind, load_registry
 from .relay import RELAY_URL, Relay
 from .state import State
+from .team import Team
 
 ROOT = Path(__file__).resolve().parents[2]
 REGISTRY = ROOT / "registry"
@@ -58,12 +61,40 @@ async def demo() -> None:
     print(f"{len(sent)} of {len(state.decisions())} actions ran.")
 
 
-async def serve() -> None:
+async def serve(record: bool) -> None:
     key = os.environ.get("SIMHOURS_OPERATOR_RELAY_KEY")
     if not key:
         raise SystemExit("Put SIMHOURS_OPERATOR_RELAY_KEY=swrelay.v1... in the .env file first.")
     client = McpHttp(os.environ.get("SIMHOURS_RELAY_URL", RELAY_URL), key, timeout_s=60)
-    await Relay(FrontDoor(DATA), client).serve()
+    if record:
+        await Relay(FrontDoor(DATA), client).serve()
+        return
+    if not routes_from_env("writer"):
+        raise SystemExit("Put OPENROUTER_API_KEY or GEMINI_API_KEY in the .env file first.")
+    team = Team(REGISTRY, Model(State(DATA / "models.db").db))
+    try:
+        await Relay(FrontDoor(DATA, team), client).serve()
+    finally:
+        await team.close()
+
+
+async def spend() -> None:
+    """Show what the shared OpenRouter key has used this week, in every project."""
+    key = os.environ.get("OPENROUTER_API_KEY")
+    if not key:
+        raise SystemExit("There is no OPENROUTER_API_KEY in the .env file.")
+    async with httpx.AsyncClient(timeout=20) as http:
+        try:
+            used = await key_spend(http, key)
+        except httpx.HTTPError as error:
+            raise SystemExit(f"OpenRouter did not answer: {error}") from error
+    ours = Model(State(DATA / "models.db").db)
+    print(f"Used this week, all projects:       ${used.used_usd:.4f}")
+    print(f"Used by this project, all time:     ${ours.spent_usd():.4f}")
+    print(f"Left this week of our ${CAP_USD:.2f} cap:   ${max(0, CAP_USD - used.used_usd):.4f}")
+    limit = "it has none" if used.left_usd is None else f"${used.left_usd:.4f} left"
+    print(f"The key's own limit at OpenRouter:  {limit}")
+    await ours.close()
 
 
 def main() -> None:
@@ -71,13 +102,17 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
     logging.getLogger("httpx").setLevel(logging.WARNING)  # one line per poll is noise
     parser = argparse.ArgumentParser(prog="operator-agent")
-    parser.add_argument("command", choices=["demo", "serve", "stop", "resume"])
-    command = parser.parse_args().command
+    parser.add_argument("command", choices=["demo", "serve", "spend", "stop", "resume"])
+    parser.add_argument("--record", action="store_true", help="serve: only log events, with no agents")
+    options = parser.parse_args()
+    command = options.command
     if command == "demo":
         asyncio.run(demo())
+    elif command == "spend":
+        asyncio.run(spend())
     elif command == "serve":
         try:
-            asyncio.run(serve())
+            asyncio.run(serve(options.record))
         except KeyboardInterrupt:
             print("Front door closed.")
     else:

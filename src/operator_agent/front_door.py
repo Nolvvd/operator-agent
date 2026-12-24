@@ -19,8 +19,10 @@ STOP_WITHIN_S = 10  # stop has 15 s
 
 
 async def record_only(run: Run, event: Event) -> str:
-    """Stands in until the agents exist: the event is saved, and nothing is sent."""
-    return f"Recorded {event.kind}. No agent is connected yet."
+    """Saves the event and sends nothing. Used to look at a new market safely."""
+    if event.kind == "session.started":
+        log.info("the world offers: %s", ", ".join(sorted(await run.world.tools())))
+    return f"Recorded {event.kind}. Recording only: no agent is connected."
 
 
 class FrontDoor:
@@ -35,27 +37,30 @@ class FrontDoor:
         self._answer_within_s = answer_within_s
         self._locks: dict[str, asyncio.Lock] = {}
         self._tasks: set[asyncio.Task] = set()
-        self.run = self._last_run()
+        self._opened: dict[str, Run] = {}
+        self.run = self._last_run()  # the session started last
 
     # The five tools
 
     async def describe(self) -> dict:
-        return {"contract": "operator", "contract_version": "1", "name": "addisflow-operator", "version": "0.2.0"}
+        return {"contract": "operator", "contract_version": "1", "name": "addisflow-operator", "version": "0.3.0"}
 
     async def start_session(self, args: dict) -> dict:
         run_id = args["run_id"]
         async with self._lock(f"start:{run_id}"):
-            known = self._owner.db.execute("SELECT 1 FROM runs WHERE run_id = ?", (run_id,)).fetchone()
             run = self._open(run_id, args)
             first = run.first_answer("start")
             if first:
+                if first["accepted"]:
+                    self._make_current(run_id, run)
                 return first
             if self._owner.is_stopped():
                 answer = {"accepted": False, "message": "The owner has stopped this agent. Run: operator-agent resume"}
                 return run.keep_answer("start", answer)
-            if not known:
-                self._owner.db.execute("INSERT INTO runs (run_id) VALUES (?)", (run_id,))
-            self.run = run
+            self._make_current(run_id, run)
+            if not args["world"].get("operator_token"):
+                # The contract check leaves the token out. In a real run this line is the first clue.
+                log.warning("start_session came without operator_token; world fields: %s", sorted(args["world"]))
             goal = args.get("goal") or {}
             for topic, text in (
                 ("brief", args.get("brief")),
@@ -64,12 +69,14 @@ class FrontDoor:
             ):
                 if text:
                     run.memory.remember("business", "owner", topic, text, source="start_session", at=args["virtual_now"])
-            self._background(self._read_tool_list(run))
+            opening = Event("session.started", "session.started", args["virtual_now"], {})
+            run.record(opening)
+            self._background(run.handle(opening, self._handler))
             return run.keep_answer("start", {"accepted": True, "message": "Session open."})
 
-    async def deliver(self, args: dict) -> dict:
+    async def deliver(self, args: dict, run_id: str | None = None) -> dict:
         event = Event(args["event_id"], args["kind"], args["virtual_now"], args.get("payload") or {})
-        run = self.run
+        run = self._pick(run_id)
         if run is None:
             return {"event_id": event.id, "status": "ignored", "summary": "No session is open."}
         key = f"event:{event.id}"
@@ -79,22 +86,27 @@ class FrontDoor:
                 return first
             if run.stopped():
                 return run.keep_answer(key, {"event_id": event.id, "status": "ignored", "summary": "Stopped."})
+            if event.kind == "owner.changed":
+                run.state.hold_prices(event.id)  # before anything else, even work that already started
             run.record(event)
             if event.kind == "tick":
-                self.finish_open_work(except_for=event.id)
+                self.finish_open_work(run, except_for=event.id)
             work = self._background(run.handle(event, self._handler))
             done, _ = await asyncio.wait({work}, timeout=self._answer_within_s)
             finished, note = work.result() if done else (False, "Still working on it.")
+            if event.kind == "owner.changed" and finished:
+                self.finish_open_work(run)  # work that was waiting for the change can go on
             answer = {"event_id": event.id, "status": "handled" if finished else "deferred", "summary": note[:2000]}
             return run.keep_answer(key, answer)
 
-    async def status(self) -> dict:
-        if self._owner.is_stopped() or (self.run and self.run.stopped()):
+    async def status(self, run_id: str | None = None) -> dict:
+        run = self._pick(run_id)
+        if self._owner.is_stopped() or (run and run.stopped()):
             return {"state": "stopped"}
-        return {"state": "working" if self.run and self.run.busy else "idle"}
+        return {"state": "working" if run and run.busy else "idle"}
 
-    async def stop(self, args: dict) -> dict:
-        run = self.run
+    async def stop(self, args: dict, run_id: str | None = None) -> dict:
+        run = self._pick(run_id)
         if run is None:
             return {"stopped": True, "open_actions": 0}
         run.state.set_stopped(True)  # first, before any waiting
@@ -112,35 +124,41 @@ class FrontDoor:
 
     # Behind the tools
 
-    def finish_open_work(self, except_for: str | None = None) -> None:
+    def finish_open_work(self, run: Run | None = None, except_for: str | None = None) -> None:
         """Pick up events that a crash or a failure left open. Called at start and on every tick."""
-        if self.run is None or self.run.stopped():
+        run = run or self.run
+        if run is None or run.stopped():
             return
-        for event in self.run.open_events():
-            if event.id != except_for and event.id not in self.run.busy:
-                self._background(self.run.handle(event, self._handler))
+        for event in run.open_events():
+            if event.id != except_for and event.id not in run.busy:
+                self._background(run.handle(event, self._handler))
 
     async def settle(self) -> None:
         """Wait for background work."""
         while self._tasks:
             await asyncio.gather(*self._tasks, return_exceptions=True)
 
-    async def _read_tool_list(self, run: Run) -> None:
-        try:
-            tools = await run.world.tools()
-            log.info("the world offers: %s", ", ".join(sorted(tools)))
-        except Exception as error:
-            log.warning("could not read the world's tool list yet: %s", error)
-
     def _open(self, run_id: str, envelope: dict | None) -> Run:
-        if self.run is not None and self.run.envelope["run_id"] == run_id:
-            return self.run
-        safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in run_id)
-        return Run(self._runs_folder / safe, envelope, self._owner.is_stopped, self._make_world)
+        if run_id not in self._opened:
+            safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in run_id)
+            self._opened[run_id] = Run(self._runs_folder / safe, envelope, self._owner.is_stopped, self._make_world)
+        return self._opened[run_id]
+
+    def _make_current(self, run_id: str, run: Run) -> None:
+        self._owner.db.execute("INSERT OR REPLACE INTO runs (run_id) VALUES (?)", (run_id,))
+        self.run = run
+
+    def _pick(self, run_id: str | None) -> Run | None:
+        """The run a call names, or the last one started when it names none we know.
+
+        The relay says which run a call belongs to, so a contract check cannot stop a market run.
+        """
+        if run_id and self._owner.db.execute("SELECT 1 FROM runs WHERE run_id = ?", (run_id,)).fetchone():
+            return self._open(run_id, None)
+        return self.run
 
     def _last_run(self) -> Run | None:
         row = self._owner.db.execute("SELECT run_id FROM runs ORDER BY n DESC LIMIT 1").fetchone()
-        self.run = None
         return self._open(row[0], None) if row else None
 
     def _lock(self, key: str) -> asyncio.Lock:

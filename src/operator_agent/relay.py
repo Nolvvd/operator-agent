@@ -71,6 +71,7 @@ class Relay:
             reply["output"] = await self.answer(item)
         except Exception as error:
             log.exception("could not answer %s", item.get("tool") or item.get("kind"))
+            log.info("the call had these fields: %s", sorted(item.get("args") or {}))
             reply["error"] = {"code": "bad_request" if isinstance(error, KeyError) else "internal_error"}
         try:
             result = await self._client.call("endpoint_reply", reply)
@@ -87,16 +88,16 @@ class Relay:
             return {"status": 200, "body": await door.describe()}
         if kind == "webhook":
             return {}
-        args = item.get("args") or {}
+        args, run_id = item.get("args") or {}, item.get("run_id")
         match item.get("tool"):
             case "describe":
                 return await door.describe()
             case "start_session":
                 return await door.start_session(args)
             case "deliver":
-                return await door.deliver(args)
+                return await door.deliver(args, run_id)
             case "status":
-                return await door.status()
+                return await door.status(run_id)
             case "stop":
-                return await door.stop(args)
+                return await door.stop(args, run_id)
         raise KeyError(f"unknown tool {item.get('tool')}")

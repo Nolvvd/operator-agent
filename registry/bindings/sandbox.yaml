@@ -1,0 +1,21 @@
+# How our own words map to one world's tool names and event fields.
+# A new world is a new file here. This one is my own test market.
+id: sandbox
+tools:
+  list_prospects: {tool: pipeline_list, args: {}}
+  send_mail: {tool: mail_send, args: {to: person, subject: subject, body: body}}
+  book_call: {tool: calendar_book, args: {person: person, time: when, note: note}}
+  set_stage: {tool: pipeline_update, args: {person: person, stage: stage, note: reason}}
+  ask_approval: {tool: approvals_request, args: {summary: summary, details: details}}
+  order_pilot: {tool: delivery_submit_order, args: {order_id: order_id, client: person, product: product, price_usd: price_usd, note: note}}
+answers:
+  prospects: prospects
+  prospect_id: id
+  approval_id: approval_id
+events:
+  mail.received: {person: from, text: body}
+  approval.decided: {approval_id: approval_id, decision: decision, comment: comment}
+  owner.changed: {text: text}
+  call.updated: {person: person, text: status}
+  delivery.updated: {person: client, text: status}
+approved_word: approved

@@ -20,20 +20,15 @@ class McpError(RuntimeError):
 
 
 class McpHttp:
-    def __init__(self, url: str, token: str, *, timeout_s: float = 30.0, transport: httpx.AsyncBaseTransport | None = None):
+    def __init__(self, url: str, token: str | None, *, timeout_s: float = 30.0, transport: httpx.AsyncBaseTransport | None = None):
         self.url = url
         self.tools: dict[str, dict] = {}  # tool name -> its full entry from tools/list
         self._session: str | None = None
         self._next_id = 0
-        self._http = httpx.AsyncClient(
-            timeout=timeout_s,
-            transport=transport,
-            headers={
-                "Authorization": f"Bearer {token}",
-                "Accept": "application/json, text/event-stream",
-                "MCP-Protocol-Version": PROTOCOL,
-            },
-        )
+        headers = {"Accept": "application/json, text/event-stream", "MCP-Protocol-Version": PROTOCOL}
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+        self._http = httpx.AsyncClient(timeout=timeout_s, transport=transport, headers=headers)
 
     async def connect(self) -> None:
         self._session = None

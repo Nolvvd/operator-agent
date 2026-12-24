@@ -17,6 +17,8 @@ tiers:
   send_answer: act
   book_call: act_and_tell
   pause_prospect: act_and_tell
+  mark_declined: act
+  hand_to_owner: act_and_tell
   send_quote: wait
   send_discount: wait
   promise_date: wait
@@ -25,6 +27,7 @@ tiers:
   share_client_data: never
 
 # `check: gate` means src/operator_agent/policy.py enforces the rule today.
+# `check: code` means another file does: team.py for R10, model.py for R12.
 # `check: not_built` means nothing enforces it yet.
 rules:
   - {id: R1, scope: business, check: gate, text: "An opt-out covers the person on every channel, for good. No agent and no target overrides it."}
@@ -36,6 +39,6 @@ rules:
   - {id: R7, scope: business, check: gate, text: "Another client's data is never shared."}
   - {id: R8, scope: business, check: gate, text: "When the owner says stop, nothing runs until the owner resumes."}
   - {id: R9, scope: business, check: not_built, text: "One active contact per company."}
-  - {id: R10, scope: business, check: not_built, text: "At most three follow-ups, two working days apart."}
+  - {id: R10, scope: business, check: code, text: "At most three follow-ups, two working days apart."}
   - {id: R11, scope: business, check: not_built, text: "A promise made by phone or Telegram counts only once it is confirmed by email."}
-  - {id: R12, scope: business, check: not_built, text: "Model spend stops at USD 3.00 a week."}
+  - {id: R12, scope: business, check: code, text: "Paid model spend stops at USD 3.00 a week on the shared key, Week 2 included."}

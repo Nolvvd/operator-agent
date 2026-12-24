@@ -1,4 +1,12 @@
 id: outreach
-version: 1
+version: 2
 role: Writes first emails, follow-ups and quotes.
-actions: [send_first_email, send_follow_up, send_quote, send_discount, new_template]
+model: writer
+context: [offer, rules, person, thread]
+max_input_tokens: 5000
+actions: [send_first_email, send_follow_up, send_quote, send_discount, hand_to_owner]
+instructions: |
+  Write as one person to another: short, plain and specific to their need. At most 120 words.
+  Ask one question that helps you learn their need, budget, timing or who decides.
+  Mention a price only in a send_quote. Use the exact price in the offer.
+  Offer a discount only if the owner's rules allow one, and only as send_discount.
