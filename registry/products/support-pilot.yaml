@@ -36,3 +36,5 @@ claims:
 known_gaps:
   - The release gate runs a health check, not the full checks.
   - Two trick tickets in the best run were passed to a person, which was graded as wrong.
+  - How it protects customer data has not been checked, so say that when somebody asks.
+  - No business has bought it yet.

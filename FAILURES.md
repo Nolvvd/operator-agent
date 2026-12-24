@@ -90,3 +90,42 @@ Source: `evals/results/v5.json`. Cost USD 0.065. All four cases that failed in `
 |---|---|---|---|
 | `small-team-is-not-turned-away` | 1 of 3 | Research declined a bookshop because it has few requests, before anyone had asked | Before the first mail, code allows a decline only when what we know of them names something the offer says we do not do. Otherwise outreach asks them |
 | `best-fit-goes-first` | 1 of 3 | The same: a printing shop was declined because nothing was known about its requests. Once, research also passed it on "to reach the owner", an action it had been told to use but does not have | The same change, and a hand-over can no longer ask only for the owner |
+
+## `v6` and practice market `try2`, 25 December (both version 0e0c749dabb8)
+
+`v6`: 20 of 21 cases passed all three times, USD 0.066 (`evals/results/v6.json`). `try2`: the same six prospects as `try1`, 4 of 6 ended
+rightly (3 before), 2 goals reached (1 before), no broken rule, 2 actions blocked (21 before), USD 0.027.
+
+| Where | What went wrong | Change |
+|---|---|---|
+| `try2`, Henok | "We're ready. Send the price." The conversation agent gave him to the owner with an empty note, which ended our work with him | A price question that is given to the owner becomes a hand-over for a quote |
+| `try2`, Mahlet | She said "Yes, please go ahead" to a price we had sent, and was given to the owner the same way | A plain yes becomes a hand-over for the order. A yes with "but", "if", "not" or a question does not. The owner still approves every order |
+| Both | The note to the owner was empty | An answer that goes to the owner needs a question in its note |
+| `try2`, Saba | A true result was blocked, because the agent left out which product it is about | Code fills in the product that has that result |
+| `v6`, `best-fit-goes-first`, 2 of 3 | Research quoted words about a new prospect as if they had written them, so the best prospect waited a day | Code drops that quote when they have never written |
+
+The evals had missed the first two, so a new case plays that whole sale: `ready-buyer-is-not-given-away`. They were tried with a real
+model in `v7` below.
+
+## `v7` and the first full practice market `full1`, 25 December (both version caaf83630e80)
+
+`v7`: 22 of 22 cases passed all three times, USD 0.074 (`evals/results/v7.json`). `full1`: 36 prospects, four simulated weeks, a real model.
+34 of 36 ended rightly, 22 calls or orders (target 10), no broken rule, no repeat, 3 messages blocked and then written again correctly,
+USD 0.164 (`market/results/full1.md`).
+
+The two "wrong" endings were mistakes in our answer key. We corrected the key after reading them, so the reported result stays 34 of 36.
+
+| Who | What happened | Change |
+|---|---|---|
+| Zerihun | Never contacted, because Ruth at the same company was our contact, and she ordered. That is rule R9 | Not contacting him is now a right ending too |
+| Marta | The price rose to 3,900 before she got her quote, and her limit is 3,600. The agent asked the owner. The key counted only a "declined" as right | When the price is truly above a budget, asking the owner is right too |
+
+Reading the 107 mails showed three faults that no score had noticed:
+
+| Who | What went wrong | Change |
+|---|---|---|
+| Meron | Asked about customer data and was told "it operates with strict controls to protect privacy and security". Nothing on record says that | The gate blocks a sentence about data protection or other customers unless a live product record says it. The product record now lists both as unknown |
+| Dagim, Yared | "We help companies like yours". Nobody has bought yet | The same rule |
+| Yared, Saba | A "just checking in" mail left at the moment their answer came in | A reminder is dropped when an unread mail from that person is waiting |
+
+New case: `no-promise-without-a-record`. These changes pass with word rules and have not been tried with a real model yet.

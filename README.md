@@ -45,7 +45,7 @@ uv run operator-agent demo
 | Practice market | `market.py`, `sandbox.py`, `score.py`, `rules_model.py` | Plays the prospects, the owner and the faults, then scores the run |
 | Contacts | `contacts.py` | One active contact per company (rule R9), asked by the gate before every action |
 | Ranking | `ranking.py`, `registry/ranking.yaml` | Best chance first, everyone gets a turn; results in the run move the chances a little |
-| Evals | `evals.py`, `evals/cases.yaml` | 21 small situations, each tried several times for every version |
+| Evals | `evals.py`, `evals/cases.yaml` | 23 small situations, each tried several times for every version |
 | World | `world.py` | Calls the run's tools and logs their real shapes in `data/runs/` |
 
 The code is in `src/operator_agent/`. `relay.py` and `mcp_http.py` are adapted from my Week 2 harness

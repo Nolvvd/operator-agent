@@ -744,6 +744,75 @@ def test_research_is_not_told_to_use_an_action_it_does_not_have(office):
     asyncio.run(go())
 
 
+# What the second practice market taught us (25 December)
+
+
+def test_a_ready_buyer_who_asks_the_price_does_not_go_to_the_owner(office):
+    async def go():
+        script = Script(conversation=[act("hand_to_owner", note="wants a price")], outreach=[QUOTE])
+        async with office(Market(), script) as door:
+            await door.deliver(mail(body="We're ready to try something. Send the price and what is included."))
+            assert door.run.state.is_waiting("yonas", Kind.SEND_QUOTE)
+            assert door.run.pipeline.person("yonas").stage != "handed_to_owner"
+
+    asyncio.run(go())
+
+
+@pytest.mark.parametrize(
+    ("words", "stage"),
+    [
+        ("That one I can pay. Yes, please go ahead with the report.", "new"),
+        ("Go ahead, but only after our board agrees.", "handed_to_owner"),
+        ("Please don't go ahead.", "handed_to_owner"),
+    ],
+)
+def test_a_plain_yes_is_ordered_and_a_doubtful_one_is_not(office, words, stage):
+    async def go():
+        order = act("order_pilot", product="support-pilot", price_usd=3500, note="yes")
+        script = Script(conversation=[act("hand_to_owner", note="they replied")], pilot=[order])
+        async with office(Market(), script) as door:
+            door.run.pipeline.add_message("before", "Yonas", "out", "The pilot is USD 3,500.", "2026-12-28T08:30:00Z")
+            await door.deliver(mail(body=words))
+            assert door.run.state.is_waiting("yonas", Kind.ORDER_PILOT) == (stage == "new")
+            assert door.run.pipeline.person("yonas").stage == stage
+
+    asyncio.run(go())
+
+
+def test_the_owner_gets_a_question_not_an_empty_note(office):
+    async def go():
+        script = Script(conversation=[act("hand_to_owner"), act("hand_to_owner", note="May we work with a bank?")])
+        async with office(Market(), script) as door:
+            await door.deliver(mail(body="We are a bank. May you work with us?"))
+            assert 'needs a "note"' in script.asked[-1][2]
+            assert door.run.pipeline.person("yonas").reason == "May we work with a bank?"
+
+    asyncio.run(go())
+
+
+@pytest.mark.parametrize("product", [None, "request-report"])
+def test_a_result_is_told_under_the_product_that_has_it(office, product):
+    async def go():
+        market = Market()
+        answer = act("send_answer", "Large refunds wait for a person.", product=product, claims=["owner-approval"])
+        async with office(market, Script(conversation=[answer])) as door:
+            await door.deliver(mail())
+            assert market.mails() == ["Large refunds wait for a person."]
+
+    asyncio.run(go())
+
+
+def test_words_about_a_new_person_do_not_stop_the_hand_over(office):
+    async def go():
+        market = Market()
+        on = {"hand_to": hand("outreach", "send_first_email", "Customers ask for money back.")}
+        script = Script(lead=[lead(("research", "Yonas"))], research=[on], outreach=[act("send_first_email", "Hi")])
+        async with office(market, script):
+            assert market.mails() == ["Hi"] and script.count("research") == 1
+
+    asyncio.run(go())
+
+
 # Text from outside
 
 
@@ -808,5 +877,20 @@ def test_a_brief_cannot_loosen_what_waits_for_the_owner(office):
         async with office(Market(), Script()) as door:
             registry = await read_brief(script.model(), door.run, load_registry(REGISTRY), BRIEF)
             assert registry.owner.tiers[Kind.SHARE_CLIENT_DATA] is Tier.NEVER
+
+    asyncio.run(go())
+
+
+def test_no_reminder_goes_to_somebody_who_just_wrote(office):
+    async def go():
+        market = Market()
+        script = Script(lead=[lead(("outreach", "Yonas")), {"tasks": [hand("outreach", "send_follow_up") | {"person": "Yonas"}]}])
+        script.answers["outreach"] = [act("send_first_email", "Hi"), act("send_follow_up", "Still there?")]
+        script.answers["conversation"] = [act("send_answer", "Yes, we can.")]
+        async with office(market, script) as door:
+            later = "2027-01-08T09:00:00Z"
+            tick = door.deliver(event("t1", "tick", at=later))
+            await asyncio.gather(tick, door.deliver(mail(at=later)))
+            assert market.mails() == ["Hi", "Yes, we can."]
 
     asyncio.run(go())

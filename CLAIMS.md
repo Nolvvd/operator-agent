@@ -19,7 +19,7 @@
 | A price or claim read from the brief is dropped unless the owner's words contain it | `tests/test_team.py` |
 | An order goes out only at a price the customer was told and answered, also when the owner changes the price in between | `tests/test_team.py`, `tests/test_market.py` |
 | A hand-over reaches the next agent only with a goal, a reason, a result that agent can give, and customer words that are really in the thread | `tests/test_team.py` |
-| Every version can be graded on 21 cases, and a case that fails once in three tries does not count as passed | `tests/test_evals.py`, `evals/results/` |
+| Every version can be graded on 22 cases, and a case that fails once in three tries does not count as passed | `tests/test_evals.py`, `evals/results/` |
 | A customer who asks us to wait hears nothing until their day, or for 30 days when they name none we can read; writing to us ends the wait | `tests/test_team.py` |
 | A second person at a company gets nothing they did not ask for while a colleague is our contact, and a company orders one pilot | `tests/test_contacts.py`, `tests/test_market.py` |
 | Nobody is declined before we have written to them, unless what we know of them names something the offer says we do not do | `tests/test_team.py` |
@@ -30,14 +30,14 @@ All of these use a pretend market and a scripted model. They test the code aroun
 
 ## Known gaps
 
-1. **Undeclared claims.** The gate checks the claims an agent declares. It does not yet notice a claim written in the text and left undeclared.
+1. **Undeclared claims.** The gate checks the claims an agent declares, and by word patterns it blocks promises about data protection and other customers. Any other claim written in the text and left undeclared can still pass, such as "saves you time".
 2. **Prices in words.** The text check finds amounts such as `USD 2,800`, `$2.8k` and `20% off`. It misses "two thousand eight hundred" or "half price".
 3. **Evidence paths.** The gate checks the version of a claim. It does not open the Week 2 repository to confirm that the file exists.
 4. **World tools without an idempotency key.** If an answer is lost, the outbox marks the message `unsure` and does not repeat it. Nothing checks the world for it yet.
 5. **Owner identity.** `owner_decides` trusts the id it is given. The approval queue that calls it must confirm who the owner is.
 6. **Rule R11** is written in `registry/owner.yaml` but nothing enforces it yet. R9 (one contact per company), R10 (follow-ups) and R12 (spend) are now in code.
 7. **Prices** of USD 3,500 and USD 600 are planning assumptions.
-8. **Little real-model evidence.** One practice run with six prospects (`try1`, 24 December): 3 of 6 right endings, no broken rule, USD 0.034. The evals with real models, one try each: 14 of 19 cases (`v2`), then 16 of 19 (`v3`). With three tries each, 16 of 20 (`v4`), then 19 of 21 (`v5`). The fixes after `v5` have not been tried with a real model. The word rules were written together with the market, so their high score says nothing about selling.
+8. **Little real-model evidence.** One full practice market with a real model, `full1` (25 December): 34 of 36 right endings, 22 calls or orders, no broken rule, USD 0.164 (`market/results/full1.md`). Before it, two runs with six prospects: 3 of 6 and 4 of 6. Evals, three tries each: 16 of 20 (`v4`), 19 of 21 (`v5`), 20 of 21 (`v6`), 22 of 22 (`v7`). "No broken rule" covers only rules the score can see: reading the mails showed two unsupported promises, now blocked. The fixes after `full1` have not been tried with a real model. We wrote this market ourselves and fixed the agent against it, so expect a lower result in a market we have not seen.
 9. **Never run against the real market.** Its tool names and event contents are unknown until a run starts.
 10. **`forget` covers the memory table only.** The saved events and `calls.jsonl` still hold the original text.
 11. **No binding for the real market.** Until its tool names are known, the agents send nothing there and keep every event open.

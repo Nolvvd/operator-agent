@@ -36,6 +36,25 @@ _MONEY = re.compile(
 )
 _PERCENT_OFF = re.compile(r"\d+\s?(?:%|percent)\s*(?:off|discount|less|cheaper|reduction)", re.IGNORECASE)
 
+# Things a buyer relies on, so we say them only when a product record does. Numbers and prices have their own checks.
+_NEEDS_A_RECORD = {
+    "how we protect data": re.compile(
+        r"\bprivacy\b|\bencrypt|\bgdpr\b|\bcomplian(?:t|ce)\b|\bcertifi(?:ed|cation)\b|\b(?:strict|security) controls\b"
+        r"|\b(?:data|information)\b.*\b(?:safe|safely|secur\w+|protect\w*)\b|\b(?:secur\w+|protect\w*)\b.*\b(?:data|information)\b",
+        re.IGNORECASE,
+    ),
+    "other customers": re.compile(
+        r"\b(?:companies|businesses|shops|teams|clients|customers) like (?:you|yours)\b|\bour (?:other |existing |current )?(?:clients|customers)\b"
+        r"|\bother (?:clients|customers)\b|\bwe(?:['’]ve| have)? (?:already )?(?:helped|worked with)\b|\btrusted by\b",
+        re.IGNORECASE,
+    ),
+}
+_SAYS_WE_DO_NOT_KNOW = re.compile(
+    r"(?:\b(?:not|never|cannot)|n['’]t)\b(?: \w+){0,3} (?:tested|measured|checked|delivered|sold|promise|say|know|share|have)\b"
+    r"|\bno (?:record|evidence|proof|results?|clients|customers)\b|\b(?:ask|check with) (?:the|our) (?:owner|team)\b|\bfind out\b",
+    re.IGNORECASE,
+)
+
 
 class Action(BaseModel):
     """What an agent wants to do. The model fills this in; the gate decides."""
@@ -78,6 +97,19 @@ def amounts(text: str) -> list[float]:
         raw = (match.group(1) or match.group(2)).replace(",", "").replace(" ", "").lower()
         found.append(float(raw[:-1]) * 1000 if raw.endswith("k") else float(raw))
     return found
+
+
+def unbacked(text: str, registry: Registry) -> str | None:
+    """A sentence about data protection or other customers that no live product record supports."""
+    records = [p for p in registry.products.values() if p.status == "live"]
+    on_record = [line for p in records for line in (p.delivers, *(c.text for c in p.claims if c.tested_on == p.version))]
+    for topic, pattern in _NEEDS_A_RECORD.items():
+        if any(pattern.search(line) for line in on_record):
+            continue
+        for sentence in re.split(r"(?<=[.!?])\s+|\n+", text):
+            if pattern.search(sentence) and not sentence.rstrip().endswith("?") and not _SAYS_WE_DO_NOT_KNOW.search(sentence):
+                return f'"{sentence.strip()}" speaks of {topic}, and no product record says that'
+    return None
 
 
 class PolicyGate:
@@ -163,6 +195,8 @@ class PolicyGate:
         problem = _price_problem(action, product) or _claim_problem(action, product)
         if problem:
             return problem
+        if action.kind in CONTACTS_PERSON and (problem := unbacked(f"{action.subject}\n{action.body}", registry)):
+            return _no("R5", problem)
 
         tier = registry.owner.tiers[action.kind]
         if tier is Tier.NEVER:

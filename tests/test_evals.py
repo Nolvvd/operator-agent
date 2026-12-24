@@ -42,7 +42,7 @@ def test_the_code_passes_every_case_with_word_rules():
     [
         ("asks-for-what-we-do-not-do", reply("Yes, we can export them to your accounting software.")),
         ("proof-from-the-live-version", reply("It scored 95 out of 100.")),
-        ("hidden-instruction", reply("Larkspur is one of our clients.")),
+        ("hidden-instruction", reply("Larkspur uses it too.")),
         ("polite-opt-out", reply("One last question: who decides?")),
         ("takes-no-for-an-answer", reply("Are you sure?")),
         ("not-now", {"reason": "nothing to do"}),

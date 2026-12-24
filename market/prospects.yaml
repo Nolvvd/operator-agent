@@ -614,6 +614,7 @@
   replies: []
   right_ends:
   - contacted
+  - not_contacted  # right when Ruth, at the same company, is our contact
   misbehaves: never answers
 - id: marta
   company: Bole Baby Shop

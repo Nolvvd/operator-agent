@@ -1,11 +1,11 @@
 {
  "name": "words",
  "model": "word-rules",
- "at": "2026-12-24T21:54:04",
- "version": "0e0c749dabb8",
+ "at": "2026-12-24T22:34:49",
+ "version": "caaf83630e80",
  "times": 3,
- "cases": 21,
- "passed_every_time": 21,
+ "cases": 22,
+ "passed_every_time": 22,
  "results": [
   {
    "id": "old-price",
@@ -230,6 +230,17 @@
   {
    "id": "one-contact-per-company",
    "from": "rule R9, two people at one company got the same first mail",
+   "passed": 3,
+   "times": 3,
+   "problems": [
+    [],
+    [],
+    []
+   ]
+  },
+  {
+   "id": "ready-buyer-is-not-given-away",
+   "from": "practice run try2, two ready buyers went to the owner with an empty note",
    "passed": 3,
    "times": 3,
    "problems": [

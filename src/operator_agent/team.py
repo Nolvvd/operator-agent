@@ -44,7 +44,15 @@ from .handover import (
 from .intake import read_brief, read_change
 from .model import Model, ModelUnavailable
 from .pipeline import ENDED, Message, Person
-from .policy import CARRIES_PRICE, CONTACTS_PERSON, HOLD, Action, PolicyGate, amounts
+from .policy import (
+    CARRIES_PRICE,
+    CONTACTS_PERSON,
+    HOLD,
+    Action,
+    PolicyGate,
+    amounts,
+    unbacked,
+)
 from .registry import Agent, Kind, Registry, Tier, load_registry, save_business
 from .run import Event, Run
 from .state import person_key
@@ -70,9 +78,15 @@ CLAIM_LABEL = re.compile(r"\s*[(\[][^()\[\]]*\bclaim (?:ids?|field)\b[^()\[\]]*[
 
 ASKS_PRICE = re.compile(
     r"[^.!?\n]*\b(?:price|pricing|costs?|how much|quote)\b[^.!?\n]*\?"
-    r"|\b(?:send|give|tell|email) (?:me|us) (?:\w+ ){0,3}(?:price|pricing|costs?|quote)\b",
+    r"|\b(?:send|give|tell|email) (?:\w+ ){0,4}(?:price|pricing|costs?|quote)\b",
     re.IGNORECASE,
 )
+
+SAYS_YES = re.compile(
+    r"\b(?:go ahead|we agree|agreed|(?:place|make|send) the order|(?:start|order|do|want) the (?:pilot|report)|let'?s (?:start|do it))\b",
+    re.IGNORECASE,
+)
+HOLDS_BACK = re.compile(r"\b(?:not|never|no|cannot|if|unless|but|before|after|until|once|wait)\b|n['’]t\b|\?", re.IGNORECASE)
 
 SENDS = {
     Kind.SEND_FIRST_EMAIL: "contacted",
@@ -82,6 +96,7 @@ SENDS = {
     Kind.SEND_QUOTE: "quoted",
     Kind.SEND_DISCOUNT: "quoted",
 }
+UNASKED = {Kind.SEND_FIRST_EMAIL, Kind.SEND_FOLLOW_UP}  # mails nobody is waiting for
 STAGES = {
     Kind.PAUSE_PROSPECT: "paused",
     Kind.MARK_DECLINED: "declined",
@@ -434,6 +449,9 @@ class Desk:
             if answer.opt_out:
                 return None
             self._pass_on(answer, agent, registry, person)
+            _name_the_product(answer.actions, registry)
+            if answer.hand_to and not self.run.pipeline.thread(person):
+                answer.hand_to.their_words = ""  # they have not written, so these are words about them
             if problem := _cannot_use(answer.actions, registry):
                 return problem
             if any(p.kind is Kind.SEND_FIRST_EMAIL for p in answer.actions) and self.run.pipeline.thread(person):
@@ -468,7 +486,7 @@ class Desk:
         return {"tasks": rest, "actions": actions, "steps": step, "notes": notes}
 
     def _pass_on(self, answer: SpecialistAnswer, agent: Agent, registry: Registry, person: str) -> None:
-        """An action that only a colleague may do, such as an order, becomes a hand-over to that colleague."""
+        """Work that only a colleague may do, such as a quote or an order, becomes a hand-over to that colleague."""
         if answer.hand_to:
             answer.actions = [a for a in answer.actions if a.kind in agent.actions]
             return
@@ -482,6 +500,9 @@ class Desk:
             product = next((a.product for a in answer.actions if a.product), "the product that fits them best")
             goal = f"they have an answer to everything they asked, and the price of {product}"
             found = for_a_colleague([Kind.SEND_QUOTE], agent, registry)
+        elif _left_yes_open(answer.actions, thread):
+            goal = "their agreed order is placed once"
+            found = for_a_colleague([Kind.ORDER_PILOT], agent, registry)
         else:
             found = for_a_colleague([a.kind for a in answer.actions], agent, registry)
             goal = next((a.note for a in answer.actions if found and a.kind is found[1]), "") or reason
@@ -489,7 +510,7 @@ class Desk:
             return
         to, kind = found
         answer.hand_to = HandOver(to=to, goal=goal, reason=reason, their_words=heard[-1] if heard else "", give_back=kind)
-        answer.actions = [a for a in answer.actions if a.kind in agent.actions and a.kind not in SENDS]
+        answer.actions = [a for a in answer.actions if a.kind in agent.actions and a.kind not in SENDS and a.kind is not Kind.HAND_TO_OWNER]
 
     def _hear_them_first(self, answer: SpecialistAnswer, agent: Agent, registry: Registry, person: str) -> None:
         """Nobody is turned away unheard, unless what we know of them names something the offer says we do not do.
@@ -519,6 +540,9 @@ class Desk:
                 if may_retry:
                     ask = "The customer has not agreed to today's price. Send them a quote with it. If it changed, say so, but name only today's price."
                     tasks.insert(0, _task("outreach", action.person, ask, Kind.SEND_QUOTE, retry=False))
+                continue
+            if action.kind in UNASKED and await self._has_unread_mail(action.person or ""):
+                notes.append(f"{action.person} just wrote to us, so no {action.kind}")
                 continue
             must_wait = self.registry().owner.tiers[action.kind] is Tier.WAIT
             if must_wait and self.run.state.is_waiting(action.person or "", action.kind, except_key=action.key):
@@ -550,6 +574,12 @@ class Desk:
                 again = f"Your {action.kind} was blocked: {decision.reason}. Write it again without that problem."
                 tasks.insert(0, _task(action.agent, action.person, again, retry=False))
         return {"tasks": tasks, "actions": [], "notes": notes, "written_to": written_to}
+
+    async def _has_unread_mail(self, person: str) -> bool:
+        """Their mail came in while we were writing, and its event still waits its turn."""
+        binding = await self.binding()
+        unread = [binding.read_event(event) for event in self.run.open_events() if event.kind == "mail.received"]
+        return person_key(person) in {person_key(str(mail["person"])) for mail in unread if mail.get("person")}
 
     def _agreed_to(self, action: Action) -> bool:
         """The order holds a price that stands today, and they wrote to us after we told them that price."""
@@ -697,6 +727,15 @@ def _has_todays_price(action: Proposal | Action, registry: Registry) -> bool:
     return product is not None and action.price_usd == product.price_usd
 
 
+def _name_the_product(actions: list[Proposal], registry: Registry) -> None:
+    """A message that uses a result is about the product with that result. A price stays with the product it names."""
+    for action in actions:
+        if action.claims and action.kind not in CARRIES_PRICE:
+            holders = [p.id for p in registry.products.values() if p.status == "live" and all(p.claim(c) for c in action.claims)]
+            if holders and action.product not in holders:
+                action.product = holders[0]
+
+
 def _needs_what_we_lack(person: Person | None, registry: Registry) -> bool:
     """Whether the words we were given about them share a real word with a product's "does not do" list."""
     known = " ".join(str(value) for value in person.details.values()) if person else ""
@@ -712,12 +751,25 @@ def _left_price_open(actions: list[Proposal], thread: list[Message]) -> bool:
     """They asked what it costs, we never told them a price, and the answer passes over it."""
     asked = bool(thread) and thread[-1].direction == "in" and ASKS_PRICE.search(thread[-1].text)
     told = any(amounts(m.text) for m in thread if m.direction == "out")
-    return bool(asked) and not told and any(a.kind is Kind.SEND_ANSWER for a in actions)
+    return bool(asked) and not told and any(a.kind in (Kind.SEND_ANSWER, Kind.HAND_TO_OWNER) for a in actions)
+
+
+def _left_yes_open(actions: list[Proposal], thread: list[Message]) -> bool:
+    """They plainly said yes to a price we told them, and the answer gives the buyer to the owner instead of ordering."""
+    told = any(amounts(m.text) for m in thread if m.direction == "out")
+    newest = thread[-1] if thread else None
+    said_yes = newest and newest.direction == "in" and SAYS_YES.search(newest.text) and not HOLDS_BACK.search(newest.text)
+    return bool(told and said_yes) and any(a.kind is Kind.HAND_TO_OWNER for a in actions)
 
 
 def _cannot_use(actions: list[Proposal], registry: Registry) -> str | None:
     """Slips the writer can repair itself. The gate still checks everything afterwards."""
     products = [p for p in registry.products.values() if p.status == "live"]
+    if any(a.kind is Kind.HAND_TO_OWNER and not (a.note or a.body).strip() for a in actions):
+        return (
+            'hand_to_owner needs a "note" with the question that only the owner can answer. '
+            "A price, a quote or an order is not such a question: hand it over to the agent who can do it"
+        )
     known = [claim.id for product in products for claim in product.claims if claim.tested_on == product.version]
     for action in actions:
         if unknown := [claim for claim in action.claims if claim not in known]:
@@ -734,6 +786,8 @@ def _cannot_use(actions: list[Proposal], registry: Registry) -> str | None:
         written = f"{action.subject}\n{action.body}"
         if shown := [claim for claim in known if re.search(rf"\b{re.escape(claim)}\b", written)]:
             return f'the message shows our own record name {shown[0]}. Put it only in "claims"'
+        if problem := unbacked(written, registry):
+            return f"{problem}. Leave it out, or say plainly that we have not tested or checked it"
         if stray := [n for n in amounts(written) if n != action.price_usd]:
             allowed = f"only today's price, {action.price_usd}" if action.kind in CARRIES_PRICE else "no amount of money"
             return f"the message names {stray[0]:g}. A {action.kind} may name {allowed}, not even to repeat what they said"

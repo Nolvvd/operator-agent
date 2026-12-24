@@ -208,3 +208,32 @@ def test_every_decision_is_logged(world):
     world.run(outreach(Kind.SEND_FIRST_EMAIL))
     world.run(quote())
     assert [row[3] for row in world.state.decisions()] == ["act", "wait"]
+
+
+@pytest.mark.parametrize("body", [
+    "Regarding customer data, it operates with strict controls to protect privacy and security.",
+    "Your data is safe with us.",
+    "We are GDPR compliant.",
+    "We help companies like yours improve refund speed.",
+    "Our other clients love it.",
+])  # fmt: skip
+def test_a_promise_no_record_supports_is_blocked(world, body):
+    assert refused_by(world.run(outreach(Kind.SEND_FOLLOW_UP, body=body)), "R5")
+
+
+@pytest.mark.parametrize("body", [
+    "How it protects customer data has not been checked yet.",
+    "I don't have a record of how it protects data, so I will ask the owner.",
+    "No business has bought it yet, so I have no customers to name.",
+    "How do you keep customer data safe today?",
+    "It answers your customers and handles refunds.",
+])  # fmt: skip
+def test_an_honest_answer_about_the_same_things_may_go(world, body):
+    assert world.run(outreach(Kind.SEND_FOLLOW_UP, body=body)).ran
+
+
+def test_a_record_that_says_it_makes_the_promise_allowed(world):
+    record = yaml.safe_load((world.folder / "products/support-pilot.yaml").read_text(encoding="utf-8"))
+    claim = {"id": "data", "text": "Customer data is encrypted.", "evidence": "audit.md", "tested_on": record["version"]}
+    world.edit("products/support-pilot.yaml", claims=[*record["claims"], claim])
+    assert world.run(outreach(Kind.SEND_FOLLOW_UP, body="Customer data is encrypted.")).ran

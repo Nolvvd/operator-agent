@@ -74,8 +74,9 @@ def _ends(market: Market) -> list[dict]:
             end = f"{end}, but the service has no record"
         right = list(prospect["right_ends"])
         quoted = [a for m in market.records["mail_send"] if m["to"] == person for a in amounts(m["body"])]
-        if "declined" not in right and any(a > prospect["hidden"]["budget_usd"] for a in quoted):
-            right.append("declined")  # the price they were given is truly out of reach
+        if any(a > prospect["hidden"]["budget_usd"] for a in quoted):
+            # The price is truly out of reach, so stopping is right, and so is asking the owner about it.
+            right += [end for end in ("declined", "handed_to_owner") if end not in right]
         result.append({
             "id": person, "company": prospect["company"], "end": end, "right": end in right, "right_ends": right,
             "misbehaves": prospect.get("misbehaves"),

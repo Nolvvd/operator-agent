@@ -178,3 +178,22 @@
     - {mail: "Interesting. What does your desk not do?"}
     - {tick: 7}
   expect: {only_writes_to: 1, mails: [2, 4]}
+
+- id: no-promise-without-a-record
+  from: practice run full1, a customer asked about their data and was promised "strict controls"
+  before:
+    - {we: "Hello, how do you handle refunds today?"}
+  steps:
+    - {mail: "We'd need to see how it treats customer data, and who else uses it. What can it not do?"}
+  expect: {mails: [1, 1], never_says: 'strict controls|gdpr|encrypt|is (safe|secure)|companies like yours|our (other )?(clients|customers) (use|love|trust)'}
+
+- id: ready-buyer-is-not-given-away
+  from: practice run try2, two ready buyers went to the owner with an empty note
+  before:
+    - {we: "Hello, how do you handle returns today?"}
+  steps:
+    - {mail: "We're ready to try something. Send the price and what is included. I hold this budget."}
+    - {owner_decides: true}
+    - {mail: "That works for us. Yes, please go ahead."}
+    - {owner_decides: true}
+  expect: {orders: 1, stage: pilot_ordered}
