@@ -39,6 +39,7 @@ uv run operator-agent demo
 | Hand-overs | `handover.py` | The goal, reason, limits, exact customer words and expected result that go with each task, checked by code |
 | Context | `context.py` | Builds what one agent sees, from the list in its record |
 | Intake | `intake.py` | Turns the owner's brief and later changes into records, checked against the owner's own words |
+| Harness link | `factory.py` | Orders pilots from the Week 2 harness and asks how they stand |
 | Bindings | `binding.py`, `registry/bindings/` | Maps our words to one market's tool names |
 | Pipeline | `pipeline.py` | Prospects, their stage and their messages |
 | Model | `model.py` | Paid and free model routes, with a cap of USD 3.00 a week on the shared key |
@@ -64,6 +65,19 @@ uv run operator-agent market --real --name week1             all of them
 
 Each run is saved in `data/market/<name>/`: `report.md`, the memory after each week, the market's own records and
 the full trace. The score comes from the market's records, not from what the agents say.
+
+### Pilot orders to the Week 2 harness
+
+With `--harness`, a pilot is ordered from the real Week 2 harness (Factory contract v1) and followed until it is live.
+It needs two terminals, and that repository in `Week-2/week2-harness`, or its folder in `.env` as `HARNESS_FOLDER`.
+
+```
+uv run operator-agent harness                                opens the harness on this computer; leave it running
+uv run operator-agent market --harness --people 1 --name order1
+```
+
+`factory.py` signs each order and sends the same message id on every retry, so one order is built once. All that the
+harness writes goes to `data/harness/`. It gets no GitHub account and no model key, so an order costs nothing.
 
 ## Grade a version
 
@@ -91,4 +105,16 @@ has no real-model result.
 Each run writes `trace.jsonl`: the trigger, the agent, what it saw and what it answered. The gate's decisions
 are in the `decisions` table of the run's `run.db`.
 
-The binding for the real Sim Hours tools is not built yet. `CLAIMS.md` lists the known gaps.
+`simhours.py` holds the binding for the real Sim Hours tools.
+
+## The other pages
+
+| Page | What it answers |
+|---|---|
+| `OFFER.md` | What we sell, at what price, and what we may claim |
+| `RULES.md` | The owner's rules and where each is enforced |
+| `ARCHITECTURE.md` | The agents, how work moves, how a run survives a crash |
+| `CONTEXT.md` | What each agent sees, and how memory works |
+| `AUTONOMY.md` | What the agents do alone and what waits |
+| `FAILURES.md` | What went wrong and what we changed |
+| `CLAIMS.md` | The evidence for each claim, and the known gaps |

@@ -8,9 +8,11 @@ model call is paid for twice.
 """
 
 import asyncio
+import contextlib
 import json
 import logging
 import re
+import time
 from collections import Counter
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -32,6 +34,7 @@ from .contacts import (
     working_days,
 )
 from .context import build_context
+from .factory import BUILD_WITHIN_S, CHANNEL, FINISHED, Factory, new_order
 from .handover import (
     Answered,
     HandOver,
@@ -43,6 +46,7 @@ from .handover import (
 )
 from .intake import read_brief, read_change
 from .model import Model, ModelUnavailable
+from .outbox import Outbox
 from .pipeline import ENDED, Message, Person
 from .policy import (
     CARRIES_PRICE,
@@ -51,12 +55,17 @@ from .policy import (
     Action,
     PolicyGate,
     amounts,
+    lacks_in,
     unbacked,
 )
 from .registry import Agent, Kind, Registry, Tier, load_registry, save_business
 from .run import Event, Run
+from .simhours import SimHours
 from .state import person_key
 from .world import NotYet, WorldRefused
+
+# The harness has no world to learn a customer's rules from, so it releases the desk with another shop's rules.
+NOT_FITTED = "It still runs with example refund rules. Say that it does not follow their own rules yet, and never that it was made for them."
 
 log = logging.getLogger(__name__)
 
@@ -65,7 +74,7 @@ MAX_STEPS = 2 * LEAD_TASKS + 4  # specialist turns for one event: research and a
 PAUSE_DAYS = 30  # a pause without a date we can read
 
 OPT_OUT = re.compile(
-    r"unsubscribe|remove me|take me off|leave (?:me|us) alone"
+    r"unsubscribe|remove me|take me off|opt(?:ing|ed)?[- ](?:me |us )?out|leave (?:me|us) alone"
     r"|(?:stop|no more|quit) (?:\w+ )?(?:writing|sending|contacting|emailing|messaging|e-?mails?|messages?)"
     r"|(?:do not|don'?t|never) (?:\w+ )?(?:contact|write|e-?mail|message)\b"
     r"(?![^.!?\n]*\b(?:before|until|till)\b)",  # "don't write before Monday" is a date, not an opt-out
@@ -87,6 +96,9 @@ SAYS_YES = re.compile(
     re.IGNORECASE,
 )
 HOLDS_BACK = re.compile(r"\b(?:not|never|no|cannot|if|unless|but|before|after|until|once|wait)\b|n['’]t\b|\?", re.IGNORECASE)
+
+ORDERS = re.compile(r"\b(?:order|buy|purchase|start|go ahead with|sign up for)\b[^.!?\n]{0,40}\b(?:pilot|report|product)\b", re.IGNORECASE)
+ASKS_CALL = re.compile(r"\b(?:book|schedule|set up|arrange|have|like|want)\b[^.!?\n]{0,25}\b(?:call|meeting|demo)\b", re.IGNORECASE)
 
 SENDS = {
     Kind.SEND_FIRST_EMAIL: "contacted",
@@ -226,8 +238,10 @@ class OnHold(NotYet):
 class Desk:
     """Everything the team needs for one run."""
 
-    def __init__(self, run: Run, registry_folder: Path, model: Model, use_brief: bool):
+    def __init__(self, run: Run, registry_folder: Path, model: Model, use_brief: bool, factory: Factory | None = None):
         self.run = run
+        self.factory = factory  # the Week 2 harness, for products that are delivered by it
+        self._factory_outbox = Outbox(run.envelope["run_id"], run.db, factory, run.stopped) if factory else None
         self.model = model
         self._base = registry_folder
         self._own = run.folder / "registry"  # this run's own records; the repo's files are never written
@@ -235,9 +249,11 @@ class Desk:
         self.gate = PolicyGate(
             self.registry, run.state, self._tell_owner, run.stopped,
             company_problem=lambda action: company_problem(run.pipeline, action, run.now()),
+            said_by_owner=lambda: [e.text for topic in ("team", "changes") for e in run.memory.recall("business", topic)],
         )  # fmt: skip
         self._binding: Binding | None = None
         self._opened = False
+        self.asking = False
         self._guesses = ranking.load_guesses(registry_folder)
         self._skipped: Counter[str] = Counter()  # how often the lead passed someone over; a restart may forget it
         self._graph = None
@@ -250,6 +266,8 @@ class Desk:
     async def binding(self) -> Binding:
         if self._binding is None:
             self._binding = await choose_binding(self.run, self._base / "bindings")
+            if isinstance(self._binding, SimHours):
+                self._binding.registry = self.registry
         return self._binding
 
     def _tell_owner(self, action: Action) -> None:
@@ -275,7 +293,7 @@ class Desk:
             result = saved.values
         else:
             work = {"event": event.id, "at": event.virtual_now, "tasks": [], "actions": [], "notes": [], "steps": 0, "written_to": []}
-            result = await graph.ainvoke(work | await self._receive(event), config, durability="sync")
+            result = await graph.ainvoke(work | await self._receive_and_catch_up(event), config, durability="sync")
         return "; ".join(result["notes"]) or "Nothing needed doing."
 
     async def _open_session(self) -> None:
@@ -284,22 +302,63 @@ class Desk:
             self.run.pipeline.meet(person, details)
         if not (self._own / "owner.yaml").exists():
             business = load_registry(self._base)
-            if self._use_brief:
+            if known := await binding.read_business(business):
+                business = known
+            elif self._use_brief:
                 business = await read_brief(self.model, self.run, business, self.run.envelope["brief"])
             save_business(business, self._own)
         self._opened = True
+
+    async def ask_people(self, prospects_only: bool = False, others: int = 0) -> None:
+        """Ask questions one by one, for as long as no event is waiting. `others`: the events that do not count."""
+        while self._opened and len(self.run.busy) <= others and not self.run.stopped():
+            try:
+                asked = await (await self.binding()).ask_next(prospects_only)
+            except NotYet:
+                return  # the market is slow now; the next quiet moment goes on with the next question
+            if asked is None:
+                return
+            person, said = asked
+            if person and OPT_OUT.search(said):
+                await self._opt_out(f"asked:{person}", person)  # said to us in an answer, and it counts just as much
 
     async def _apply_change(self, event: Event) -> dict:
         text = (await self.binding()).read_event(event).get("text") or json.dumps(event.payload, ensure_ascii=False)
         applied = f"applied {event.id}"
         if not any(entry.topic == applied for entry in self.run.memory.recall("business", "changes")):
-            changed = await read_change(self.model, self.run, self.registry(), str(text))
+            binding, before = await self.binding(), self.registry()
+            changed = await binding.changed(event, before) or await read_change(self.model, self.run, before, str(text))
             save_business(changed, self._own)
             self.run.memory.remember("business", "changes", applied, str(text), source=event.id, at=event.virtual_now)
         waiting = [_again(Action.model_validate_json(saved)) for saved in self.run.state.void_pending(event.id)]
         self.run.state.lift_hold(event.id)
-        note = f"Owner's change applied: records are at version {self.registry().owner.version}."
+        told = await (await self.binding()).after_change(event, self.registry())
+        note = f"Owner's change applied: records are at version {self.registry().owner.version}. {told}".strip()
         return {"actions": waiting, "notes": [note]}  # what was waiting is checked again under the new records
+
+    async def _receive_and_catch_up(self, event: Event) -> dict:
+        """The event itself, after any decision of the owner that no event told us about."""
+        binding = await self.binding()
+        if event.kind == "mail.received":
+            await binding.before_mail(event)
+        if event.kind == "session.started":
+            await self.ask_people(prospects_only=True, others=1)  # before the first mails, so they can be about what people need
+        found: dict[str, list] = {"actions": [], "tasks": [], "notes": []}
+        if event.kind not in ("owner.changed", "approval.decided"):
+            for approval_id in self.run.state.waiting_ids():
+                if decided := await binding.decision(approval_id):
+                    self._add(found, await self._owner_decided(decided))
+        if event.kind == "tick":
+            self._add(found, await self._track_harness())
+        self._add(found, await self._receive(event))
+        if event.kind != "owner.changed":
+            await binding.look_at_the_calendar()
+        return found
+
+    @staticmethod
+    def _add(found: dict[str, list], more: dict) -> None:
+        for name, items in more.items():
+            found[name] = [*found[name], *items]
 
     async def _receive(self, event: Event) -> dict:
         """Decide in code who should look at an event. Only the heartbeat needs the lead's judgement."""
@@ -308,6 +367,7 @@ class Desk:
         read = (await self.binding()).read_event(event)
         person, text = read.get("person"), str(read.get("text") or "")
         if event.kind in ("tick", "session.started"):
+            await self.run.make_way(event.id)  # reading the market and asking people took a while
             due = await self._ranked(self._due(event.virtual_now))
             if not due:
                 return {}
@@ -378,7 +438,8 @@ class Desk:
 
     async def _opt_out(self, source: str, person: str) -> None:
         self.run.state.opt_out(person, source)  # before anything that can fail
-        await self._set_stage(f"{source}:opt_out:{person}", person, "opted_out", "asked to be left alone")
+        # One key per person: they may say it in a mail and in an answer to us, and it is recorded once.
+        await self._set_stage(f"opt_out:{person_key(person)}", person, "opted_out", "asked to be left alone")
 
     async def _owner_decided(self, read: dict) -> dict:
         request = self.run.state.request_for(str(read.get("approval_id")))
@@ -396,6 +457,8 @@ class Desk:
             return {"actions": [_again(action)]}
         comment = read.get("comment") or "no reason given"
         text = f"The owner refused {action.kind}: {comment}"
+        if any(e.topic == f"owner refused {fingerprint}" for e in self.run.memory.recall("prospect", action.person or "")):
+            return {"notes": [f"We already know that {text[0].lower()}{text[1:]}"]}
         self.run.memory.remember("prospect", action.person or "", f"owner refused {fingerprint}", text, source="owner", at=self.run.now())
         return {"tasks": [_task(action.agent, action.person, f"{text}. Go on without it.")], "notes": [text]}
 
@@ -429,7 +492,7 @@ class Desk:
             problems = [problem for task in answer.tasks if (problem := wrong(task))]
             return "; ".join(problems) if len(problems) == len(answer.tasks) else None  # one good task is enough
 
-        answer, _ = await self._think(lead, registry, work, LEAD_FORMAT, LeadAnswer, check)
+        answer, _ = await self._think(lead, registry, work, LEAD_FORMAT, LeadAnswer, check, first=due)
         tasks = [_handed(t, "lead", registry.agents[t.to], person_key(t.person)) for t in answer.tasks if not wrong(t)]
         tasks = sorted(tasks, key=lambda task: due.index(task["person"]))[:LEAD_TASKS]
         chosen = {task["person"] for task in tasks}
@@ -439,13 +502,18 @@ class Desk:
         return {"tasks": tasks, "notes": [f"lead: {answer.reason}"]}
 
     async def _specialist(self, work: Work) -> dict:
+        await self.run.make_way(work["event"])
         registry = self.registry()
         task, *rest = work["tasks"]
         agent, person, step = registry.agents[task["to"]], task["person"], work["steps"] + 1
         if self.run.state.has_opted_out(person):
             return {"tasks": rest, "actions": [], "steps": step}
+        if self.run.is_our_round(work["event"]) and await self._wrote_since(work["event"], person):
+            return {"tasks": rest, "actions": [], "steps": step, "notes": [*work["notes"], f"{person} wrote meanwhile and got an answer of their own"]}
 
         def check(answer: SpecialistAnswer) -> str | None:
+            if answer.opt_out and not any(m.direction == "in" for m in self.run.pipeline.thread(person)):
+                return f"{person} has not written to us, so they cannot have opted out. Set opt_out to false"
             if answer.opt_out:
                 return None
             self._pass_on(answer, agent, registry, person)
@@ -457,23 +525,31 @@ class Desk:
             if any(p.kind is Kind.SEND_FIRST_EMAIL for p in answer.actions) and self.run.pipeline.thread(person):
                 return "we have already written to them, so this is not a first email"
             if answer.hand_to:
-                return problem_with(answer.hand_to, agent, registry, self.run, person)
+                thread = self.run.pipeline.thread(person)
+                return self._left_open(answer, agent, registry, thread, person) or problem_with(answer.hand_to, agent, registry, self.run, person)
             if agent.may_hand_to and not SENDS.keys() & set(agent.actions) and not {p.kind for p in answer.actions} & STAGES.keys():
                 return f"this leaves {person} with nobody. Hand over to {' or '.join(agent.may_hand_to)}, or propose mark_declined"
             thread = self.run.pipeline.thread(person)
+            if problem := self._left_open(answer, agent, registry, thread, person):
+                return problem
             if not answer.actions and thread and thread[-1].direction == "in":
                 return f"{person} wrote to us and you proposed nothing. Choose one of your actions, or hand over"
             if not given_back(task["give_back"], {p.kind for p in answer.actions}):
                 return f"you were asked to give back {task['give_back']}. Do that, or propose hand_to_owner and say why not"
             return None
 
+        if agent.id == "pilot":
+            await self._learn_the_weeks()
         answer, problem = await self._think(agent, registry, work, SPECIALIST_FORMAT, SpecialistAnswer, check)
+        if problem and (lacking := self._asked_for_what_we_lack(agent, registry, self.run.pipeline.thread(person))):
+            answer = self._say_no(answer, lacking, registry, person)
+            problem = None
         source, notes = work["event"], [*work["notes"], f"{agent.id}: {answer.reason}"]
         if problem:
             notes.append(f"{agent.id} left its task unfinished: {problem}")
         for fact in answer.facts:
             self.run.memory.remember("prospect", person, fact.topic, fact.text, source=source, at=work["at"])
-        if answer.opt_out:
+        if answer.opt_out and not problem:
             await self._opt_out(source, person)
             return {"tasks": rest, "actions": [], "steps": step, "notes": [*notes, f"{person} asked to be left alone."]}
         if answer.hand_to and not problem:
@@ -485,8 +561,58 @@ class Desk:
         ]  # fmt: skip
         return {"tasks": rest, "actions": actions, "steps": step, "notes": notes}
 
+    def _left_open(self, answer: SpecialistAnswer, agent: Agent, registry: Registry, thread: list[Message], person: str) -> str | None:
+        """What this market's customers ask for in plain words, and the answer passes over."""
+        newest = thread[-1] if thread else None
+        slots, kinds = self._binding.slots, {a.kind for a in answer.actions}
+        if slots is not None:
+            free = "; ".join(f"{id} ({when})" for id, when in slots.items()) or "none"
+            if any(a.kind is Kind.BOOK_CALL and a.when not in slots for a in answer.actions):
+                return f'"when" of book_call must be the id of a free slot: {free}. If none fits them, ask them for another time'
+            wants_call = newest and newest.direction == "in" and ASKS_CALL.search(newest.text) and not HOLDS_BACK.search(newest.text)
+            if wants_call and slots and Kind.BOOK_CALL in agent.actions and Kind.BOOK_CALL not in kinds:
+                return f"they ask for a call. Propose book_call as well, with the id of the free slot that fits them best: {free}"
+        if Kind.ORDER_PILOT in kinds and isinstance(self._binding, SimHours) and thread:
+            when = next(a.when for a in answer.actions if a.kind is Kind.ORDER_PILOT)
+            week, against = self._binding.start_week(person, when)
+            if against:
+                return (
+                    f'a pilot cannot start in week-{week}: our team said "{against}". Do not order. Propose send_answer, which says '
+                    f"that week-{week} is not possible and asks whether week-{self._binding.next_open_week(week)} suits them"
+                )
+        lacking = self._asked_for_what_we_lack(agent, registry, thread)
+        if lacking and not {Kind.HAND_TO_OWNER, Kind.SEND_ANSWER} <= kinds:
+            return (
+                f"they ask about {lacking}, which we do not have. Propose two actions: send_answer, which says so plainly, "
+                "and hand_to_owner, whose note gives the concrete business reason"
+            )
+        return None
+
+    async def _learn_the_weeks(self) -> None:
+        if isinstance(self._binding, SimHours):
+            with contextlib.suppress(NotYet):  # no answer now: the order goes on with what we know
+                await self._binding.ask_about_weeks()
+
+    def _asked_for_what_we_lack(self, agent: Agent, registry: Registry, thread: list[Message]) -> str | None:
+        if not self._binding.hands_off_what_we_lack or agent.id != "conversation" or not thread or thread[-1].direction != "in":
+            return None
+        return lacks_in(thread[-1].text, registry)
+
+    def _say_no(self, answer: SpecialistAnswer, lacking: str, registry: Registry, person: str) -> SpecialistAnswer:
+        """The agent failed twice to say both halves. Code can: an honest no to them, and the reason to the owner."""
+        owner, name = registry.owner, str(self.run.pipeline.person(person).details.get("name") or "").split(" ")[0]
+        body = f"Hello{' ' + name if name else ''},\n\nNo, we do not offer {lacking}. I have told {owner.name} what you need.\n\n{owner.business}"
+        words = self.run.pipeline.thread(person)[-1].text[:200].replace("\n", " ")
+        ours = [a for a in answer.actions if a.kind is Kind.SEND_ANSWER][:1] or [Proposal(kind=Kind.SEND_ANSWER, body=body)]
+        note = f'They need {lacking}, which we do not offer. They wrote: "{words}"'
+        return answer.model_copy(update={"actions": [*ours, Proposal(kind=Kind.HAND_TO_OWNER, note=note)], "hand_to": None})
+
     def _pass_on(self, answer: SpecialistAnswer, agent: Agent, registry: Registry, person: str) -> None:
         """Work that only a colleague may do, such as a quote or an order, becomes a hand-over to that colleague."""
+        if answer.hand_to and answer.hand_to.give_back is Kind.SEND_QUOTE and self._binding.direct_orders:
+            if ordered_unasked(self.run.pipeline.thread(person)):
+                answer.hand_to = None  # they ordered already, so a quote would only ask them again
+                answer.actions = [a for a in answer.actions if a.kind not in SENDS]
         if answer.hand_to:
             answer.actions = [a for a in answer.actions if a.kind in agent.actions]
             return
@@ -500,7 +626,10 @@ class Desk:
             product = next((a.product for a in answer.actions if a.product), "the product that fits them best")
             goal = f"they have an answer to everything they asked, and the price of {product}"
             found = for_a_colleague([Kind.SEND_QUOTE], agent, registry)
-        elif _left_yes_open(answer.actions, thread):
+        elif _left_yes_open(answer.actions, thread) or (
+            self._binding.direct_orders and ordered_unasked(thread) and Kind.ORDER_PILOT not in agent.actions
+            and (answer.actions or answer.hand_to) and agent.may_hand_to
+        ):  # fmt: skip
             goal = "their agreed order is placed once"
             found = for_a_colleague([Kind.ORDER_PILOT], agent, registry)
         else:
@@ -528,6 +657,7 @@ class Desk:
         answer.actions = [a for a in answer.actions if a.kind is not Kind.MARK_DECLINED]
 
     async def _act(self, work: Work) -> dict:
+        await self.run.make_way(work["event"])
         tasks, notes, written_to = list(work["tasks"]), list(work["notes"]), list(work["written_to"])
         for saved in work["actions"]:
             saved = dict(saved)
@@ -541,10 +671,10 @@ class Desk:
                     ask = "The customer has not agreed to today's price. Send them a quote with it. If it changed, say so, but name only today's price."
                     tasks.insert(0, _task("outreach", action.person, ask, Kind.SEND_QUOTE, retry=False))
                 continue
-            if action.kind in UNASKED and await self._has_unread_mail(action.person or ""):
+            if action.kind in UNASKED and await self._wrote_since(work["event"], action.person or ""):
                 notes.append(f"{action.person} just wrote to us, so no {action.kind}")
                 continue
-            must_wait = self.registry().owner.tiers[action.kind] is Tier.WAIT
+            must_wait = self.registry().owner.tiers[action.kind] is Tier.WAIT and not self.gate.at_the_approved_price(action, self.registry())
             if must_wait and self.run.state.is_waiting(action.person or "", action.kind, except_key=action.key):
                 notes.append(f"a {action.kind} for {action.person} already waits for the owner")
                 continue
@@ -557,7 +687,13 @@ class Desk:
                 result = await self.gate.run(action, self._perform)
                 decision = result.decision
                 if decision.tier is Tier.WAIT and decision.rule != HOLD:
-                    await self._ask_owner(action, decision.fingerprint)
+                    decided = await self._ask_owner(action, decision.fingerprint)
+                    if decided:
+                        more = await self._owner_decided(decided)
+                        tasks, notes = [*more.get("tasks", []), *tasks], [*notes, *more.get("notes", [])]
+                        if more.get("actions"):
+                            result = await self.gate.run(action, self._perform)
+                            decision = result.decision
             except WorldRefused as error:
                 notes.append(f"the world refused {action.kind} for {action.person}: {error}")
                 continue
@@ -575,10 +711,11 @@ class Desk:
                 tasks.insert(0, _task(action.agent, action.person, again, retry=False))
         return {"tasks": tasks, "actions": [], "notes": notes, "written_to": written_to}
 
-    async def _has_unread_mail(self, person: str) -> bool:
-        """Their mail came in while we were writing, and its event still waits its turn."""
+    async def _wrote_since(self, event_id: str, person: str) -> bool:
+        """Their mail came in while we were busy with this event: it waits its turn, or it has just been answered."""
         binding = await self.binding()
-        unread = [binding.read_event(event) for event in self.run.open_events() if event.kind == "mail.received"]
+        waiting = [event for event in self.run.open_events() if event.kind == "mail.received"]
+        unread = [binding.read_event(event) for event in [*waiting, *self.run.mails_after(event_id)]]
         return person_key(person) in {person_key(str(mail["person"])) for mail in unread if mail.get("person")}
 
     def _agreed_to(self, action: Action) -> bool:
@@ -588,13 +725,15 @@ class Desk:
         if not discounted and (product is None or action.price_usd != product.price_usd):
             return False
         thread = self.run.pipeline.thread(action.person or "")
+        if self._binding.direct_orders and ordered_unasked(thread):
+            return True  # they ordered from the owner's price list before we named a price
         for n in range(len(thread) - 1, -1, -1):
             told = amounts(thread[n].text) if thread[n].direction == "out" else []
             if told:
                 return action.price_usd in told and any(m.direction == "in" for m in thread[n:])
         return False
 
-    async def _think(self, agent: Agent, registry: Registry, work: Work, form: str, shape: type[Answered], check):
+    async def _think(self, agent: Agent, registry: Registry, work: Work, form: str, shape: type[Answered], check, first=()):
         """Build the agent's context from its record, ask the model, and trace it.
 
         An answer that does not fit is sent back once with the reason. Returns the answer and any problem left in it.
@@ -602,7 +741,7 @@ class Desk:
         task = work["tasks"][0]
         system = COMMON.format(id=agent.id, business=registry.owner.business, role=agent.role, instructions=agent.instructions)
         system += form.format(kinds="\n".join(explained(agent)), others=receivers(agent, registry))
-        sections = build_context(agent, self.run, registry, task["person"])
+        sections = build_context(agent, self.run, registry, task["person"], first)
         user = "\n\n".join(f"## {s.source}\n{s.text}" for s in sections) + f"\n\n## your task\n{task['task']}"
         for attempt in range(2):
             raw = await self.model.ask(
@@ -648,7 +787,7 @@ class Desk:
     async def _perform(self, action: Action) -> None:
         run, binding, person = self.run, await self.binding(), self._name(action.person or "")
         if action.kind in SENDS:
-            await binding.write(run, action.key, "send_mail", person=person, subject=action.subject, body=action.body)
+            await binding.write(run, action.key, "send_mail", person=person, subject=action.subject, body=action.body, action=action)
             run.pipeline.add_message(action.key, person, "out", action.body, run.now())
             if SENDS[action.kind]:
                 await self._set_stage(f"{action.key}:stage", person, SENDS[action.kind], "")
@@ -659,7 +798,10 @@ class Desk:
             # The key names the pilot, not the event, so no later event can order it again.
             pilot = f"pilot:{person}:{action.product}"
             fields = {"person": person, "product": action.product, "price_usd": action.price_usd, "note": action.note}
-            await binding.write(run, pilot, "order_pilot", order_id=pilot.replace(":", "-"), **fields)
+            fields |= {"when": action.when, "approval_id": run.state.approval_id_for(action.key)}
+            order_id = pilot.replace(":", "-")
+            await self._order_from_harness(pilot, order_id, person, action)
+            await binding.write(run, pilot, "order_pilot", order_id=order_id, **fields)
             run.memory.remember("work", person, "pilot order", f"{action.product} ordered", source=action.key, at=run.now())
             await self._set_stage(f"{pilot}:stage", person, "pilot_ordered", action.note)
         elif action.kind in STAGES:
@@ -669,6 +811,49 @@ class Desk:
             await self._set_stage(action.key, person, STAGES[action.kind], action.note)
         else:
             run.memory.remember("prospect", person, f"note {action.key}", action.note, source=action.key, at=run.now())
+
+    async def _order_from_harness(self, key: str, order_id: str, person: str, action: Action) -> None:
+        """A product that the Week 2 harness delivers is ordered there first, through the same kind of outbox."""
+        product = self.registry().products[action.product or ""]
+        if self._factory_outbox is None or product.delivery_channel != CHANNEL:
+            return
+        known = self.run.pipeline.person(person)
+        client = str(known.details.get("company") or person) if known else person
+        told = [f"- {e.topic}: {e.text}" for e in self.run.memory.recall("prospect", person) if not e.topic.startswith("note ")]
+        request = "\n".join([f"{product.name}: {product.delivers}.", action.note, "What they told us:", *(told or ["- nothing yet"])])
+        order = new_order(self.run.envelope["run_id"], order_id, client, request[:4000], self.run.now())
+        answer = await self._factory_outbox.send(f"{key}:harness", "submit_order", order)
+        if not answer.get("accepted"):
+            raise WorldRefused(f"the harness did not take the order: {answer.get('message')}")
+        saved = json.dumps({"person": person, "product_id": answer.get("product_id"), "state": "queued", "ordered_at": time.time()})
+        self.run.memory.remember("work", "harness orders", order_id, saved, source=key, at=self.run.now())
+
+    async def _track_harness(self) -> dict:
+        """Look up every open order. The customer hears of it when it is ready; any other end goes to the owner."""
+        found: dict[str, list] = {"tasks": [], "notes": []}
+        for entry in self.run.memory.recall("work", "harness orders") if self.factory else ():
+            order = json.loads(entry.text)
+            if order["state"] in FINISHED:
+                continue
+            try:
+                state, release = await self.factory.state_of(entry.topic)
+            except (WorldRefused, NotYet) as error:
+                found["notes"].append(f"no news of order {entry.topic}: {error}")
+                continue
+            if state not in FINISHED and time.time() - order["ordered_at"] > BUILD_WITHIN_S:
+                state = "too slow"
+            if state == order["state"]:
+                continue
+            order |= {"state": state, "release": release}
+            self.run.memory.remember("work", "harness orders", entry.topic, json.dumps(order), source="order_status", at=self.run.now())
+            found["notes"].append(f"order {entry.topic} is {state}, release {release}")
+            if state == "live":
+                news = f"The pilot order is now: a first version, {release}, is running. Tell them. {NOT_FITTED}"
+                found["tasks"].append(_task("pilot", order["person"], news))
+            elif state in FINISHED:
+                news = f"The pilot order is now: {state}. Promise nothing. Propose hand_to_owner and say that nothing was delivered."
+                found["tasks"].append(_task("pilot", order["person"], news, Kind.HAND_TO_OWNER))
+        return found
 
     async def _set_stage(self, key: str, person: str, stage: str, reason: str) -> None:
         self.run.pipeline.move(person, stage, reason)
@@ -682,21 +867,28 @@ class Desk:
         known = self.run.pipeline.person(person)
         return known.name if known else person
 
-    async def _ask_owner(self, action: Action, fingerprint: str) -> None:
+    async def _ask_owner(self, action: Action, fingerprint: str) -> dict | None:
+        """Ask, and wait a few seconds: a run's clock is fast, so the answer is often there at once."""
         binding = await self.binding()
         summary = f"{action.kind} for {action.person}" + (f" at USD {action.price_usd}" if action.price_usd else "")
         details = "\n".join(filter(None, [action.subject, action.body, action.when, action.note]))
-        answer = await binding.write(self.run, f"ask:{fingerprint}", "ask_approval", summary=summary, details=details)
+        answer = await binding.write(self.run, f"ask:{fingerprint}", "ask_approval", summary=summary, details=details, person=action.person, price_usd=action.price_usd)
         approval_id = answer.get(binding.answers["approval_id"]) if isinstance(answer, dict) else None
         if approval_id is None:
             raise RuntimeError(f"the approval queue gave no id back: {answer}")
         self.run.state.link_approval(fingerprint, str(approval_id))
+        for wait in self.run.world.waits if isinstance(binding, SimHours) else ():
+            await asyncio.sleep(wait)
+            if decided := await binding.decision(str(approval_id)):
+                return decided
+        return None
 
 
 class Team:
     """The handler the front door calls. Keeps one desk per run."""
 
-    def __init__(self, registry_folder: Path, model: Model, *, use_brief: bool = True):
+    def __init__(self, registry_folder: Path, model: Model, *, use_brief: bool = True, factory: Factory | None = None):
+        self._factory = factory
         self._registry_folder = registry_folder
         self._model = model
         self._use_brief = use_brief
@@ -705,8 +897,18 @@ class Team:
     async def __call__(self, run: Run, event: Event) -> str:
         run_id = run.envelope["run_id"]
         if run_id not in self._desks:
-            self._desks[run_id] = Desk(run, self._registry_folder, self._model, self._use_brief)
+            self._desks[run_id] = Desk(run, self._registry_folder, self._model, self._use_brief, self._factory)
         return await self._desks[run_id].handle(event)
+
+    async def when_idle(self, run: Run) -> None:
+        """Called when no event is being worked on."""
+        desk = self._desks.get(run.envelope["run_id"])
+        if desk and not desk.asking:
+            desk.asking = True
+            try:
+                await desk.ask_people()
+            finally:
+                desk.asking = False
 
     async def close(self, *, model: bool = True) -> None:
         await asyncio.gather(*(desk.close() for desk in self._desks.values()))
@@ -752,6 +954,15 @@ def _left_price_open(actions: list[Proposal], thread: list[Message]) -> bool:
     asked = bool(thread) and thread[-1].direction == "in" and ASKS_PRICE.search(thread[-1].text)
     told = any(amounts(m.text) for m in thread if m.direction == "out")
     return bool(asked) and not told and any(a.kind in (Kind.SEND_ANSWER, Kind.HAND_TO_OWNER) for a in actions)
+
+
+def ordered_unasked(thread: list[Message]) -> str | None:
+    """Their newest message orders a product, and nobody has told them a price yet."""
+    heard = [m.text for m in thread if m.direction == "in"]
+    if not heard or any(amounts(m.text) for m in thread if m.direction == "out"):
+        return None
+    ordered = ORDERS.search(heard[-1])
+    return ordered[0] if ordered and not HOLDS_BACK.search(heard[-1]) else None
 
 
 def _left_yes_open(actions: list[Proposal], thread: list[Message]) -> bool:

@@ -16,6 +16,7 @@ from pathlib import Path
 
 import yaml
 
+from .factory import CHANNEL
 from .front_door import FrontDoor
 from .policy import amounts
 from .registry import load_registry
@@ -35,12 +36,13 @@ class Crash(BaseException):
 
 
 class Market(FakeServer):
-    def __init__(self, prospects: list[dict], owner: dict, prices: dict[str, int]):
+    def __init__(self, prospects: list[dict], owner: dict, prices: dict[str, int], by_harness: set[str] | frozenset[str] = frozenset()):
         super().__init__({name: self._write(name) for name in WRITES})
         self.tools["pipeline_list"] = lambda args: {"prospects": [{k: p[k] for k in PUBLIC} for p in prospects]}
         self.schemas = {name: {"idempotency_key": {"type": "string"}} if name in WRITES else {} for name in self.tools}
         self.prospects = {p["id"]: p for p in prospects}
         self.owner = owner
+        self._by_harness = by_harness  # products the Week 2 harness delivers: this market only books the order
         self.prices = dict(prices)
         self._product_at = {price: name for name, price in prices.items()}  # old prices too: people answer old quotes
         self.now = DAY_ONE
@@ -144,7 +146,8 @@ class Market(FakeServer):
         return {"approval_id": approval_id}
 
     def _on_delivery_submit_order(self, args) -> dict:
-        for days, status in ((1, "accepted, work has started"), (10, "delivered")):
+        news = () if args["product"] in self._by_harness else ((1, "accepted, work has started"), (10, "delivered"))
+        for days, status in news:
             payload = {"client": args["client"], "order_id": args["order_id"], "status": status}
             self.at(self._later(days), lambda payload=payload: ("delivery.updated", payload))
         return {"order_id": args["order_id"], "status": "received"}
@@ -219,7 +222,8 @@ def change_time(change: dict) -> datetime:
 class Office:
     """Our side: a front door and a team. After a crash both are built again from what is on disk."""
 
-    def __init__(self, folder: Path, market: Market, registry_folder: Path, model, say=print):
+    def __init__(self, folder: Path, market: Market, registry_folder: Path, model, say=print, factory=None):
+        self._factory = factory
         self._folder, self._market, self._registry_folder, self._model, self._say = folder, market, registry_folder, model, say
         self._numbers = itertools.count(1)
         self._build()
@@ -232,7 +236,7 @@ class Office:
         def make_world(url, token, log_folder):
             return World(url, token, log_folder, waits=(0, 0), transport=self._market.transport())
 
-        self._team = Team(self._registry_folder, self._model, use_brief=False)
+        self._team = Team(self._registry_folder, self._model, use_brief=False, factory=self._factory)
         self._door = FrontDoor(self._folder, self._team, make_world=make_world)
 
     async def open(self, goal: dict) -> None:
@@ -269,15 +273,17 @@ class Office:
 
 
 async def run_market(
-    folder: Path, market_folder: Path, registry_folder: Path, model, *, people: int | None = None, days: int = 28, say=print
+    folder: Path, market_folder: Path, registry_folder: Path, model, *, people: int | None = None, days: int = 28, say=print, factory=None
 ) -> tuple[Market, Path]:
     """Run the weeks and return the market and the run's own folder."""
     if (folder / "runs").exists():
         raise SystemExit(f"{folder} already holds a run. Give this one another name.")
     prospects = yaml.safe_load((market_folder / "prospects.yaml").read_text(encoding="utf-8"))
     owner = yaml.safe_load((market_folder / "owner.yaml").read_text(encoding="utf-8"))
-    prices = {product.id: product.price_usd for product in load_registry(registry_folder).products.values()}
-    market = Market(choose(prospects, people), owner, prices)
+    products = load_registry(registry_folder).products.values()
+    prices = {product.id: product.price_usd for product in products}
+    by_harness = {product.id for product in products if factory and product.delivery_channel == CHANNEL}
+    market = Market(choose(prospects, people), owner, prices, by_harness)
 
     for day in range(days):
         start = DAY_ONE + timedelta(days=day)
@@ -294,7 +300,7 @@ async def run_market(
 
         market.at(change_time(change), announce)
 
-    office = Office(folder, market, registry_folder, model, say)
+    office = Office(folder, market, registry_folder, model, say, factory)
     try:
         await office.open(owner["goal"])
         end, day = DAY_ONE + timedelta(days=days), 0

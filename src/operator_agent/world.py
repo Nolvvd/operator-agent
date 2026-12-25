@@ -6,6 +6,8 @@ records the tool list and every call, so the real shapes can be read afterwards.
 
 import asyncio
 import json
+import time
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -62,25 +64,30 @@ class World:
         """Call a tool that changes nothing. Repeats are harmless, so it retries."""
         return await self.call(tool, args, retry=True)
 
-    async def call(self, tool: str, args: dict, *, retry: bool) -> Any:
+    async def ask(self, tool: str, args: dict, timeout_s: float) -> Any:
+        """Ask a person. Never sent twice: a question that gives no answer in time is still waiting in their queue."""
+        return await self.call(tool, args, retry=False, timeout_s=timeout_s)
+
+    async def call(self, tool: str, args: dict, *, retry: bool, timeout_s: float | None = None) -> Any:
         waits = (*self.waits, None) if retry else (None,)
         for wait in waits:
+            began = time.monotonic()
             try:
                 await self.tools()
-                answer = unwrap(await self._client.call(tool, args))
-                self._log(tool, args, answer)
+                answer = unwrap(await self._client.call(tool, args, timeout_s))
+                self._log(tool, args, answer, began)
                 return answer
             except (WorldUnavailable, httpx.TransportError) as error:
                 problem = f"{type(error).__name__}: {error}"
             except McpError as error:
                 if error.http_status not in BUSY:
-                    self._log(tool, args, {"refused": str(error)})
+                    self._log(tool, args, {"refused": str(error)}, began)
                     raise WorldRefused(str(error)) from error
                 problem = str(error)
             except WorldRefused as error:
-                self._log(tool, args, {"refused": str(error)})
+                self._log(tool, args, {"refused": str(error)}, began)
                 raise
-            self._log(tool, args, {"unavailable": problem})
+            self._log(tool, args, {"unavailable": problem}, began)
             if wait is not None:
                 await asyncio.sleep(wait)
         raise WorldUnavailable(problem)
@@ -88,10 +95,11 @@ class World:
     async def close(self) -> None:
         await self._client.close()
 
-    def _log(self, tool: str, args: dict, answer: Any) -> None:
+    def _log(self, tool: str, args: dict, answer: Any, began: float) -> None:
         self._log_folder.mkdir(parents=True, exist_ok=True)
+        at, took = datetime.now(UTC).isoformat(timespec="seconds"), round(time.monotonic() - began, 1)
         with open(self._log_folder / "calls.jsonl", "a", encoding="utf-8") as file:
-            file.write(json.dumps({"tool": tool, "args": args, "answer": answer}, default=str) + "\n")
+            file.write(json.dumps({"at": at, "took_s": took, "tool": tool, "args": args, "answer": answer}, default=str) + "\n")
 
 
 def unwrap(answer: Any) -> Any:

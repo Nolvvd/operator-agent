@@ -14,7 +14,7 @@ from .world import World
 
 log = logging.getLogger(__name__)
 
-ANSWER_WITHIN_S = 40  # deliver has 60 s; the rest is spare for the network
+ANSWER_WITHIN_S = 50  # deliver has 60 s; the rest is spare for the network
 STOP_WITHIN_S = 10  # stop has 15 s
 
 
@@ -26,7 +26,7 @@ async def record_only(run: Run, event: Event) -> str:
 
 
 class FrontDoor:
-    def __init__(self, data: Path, handler: Handler = record_only, *, make_world=World, answer_within_s=ANSWER_WITHIN_S):
+    def __init__(self, data: Path, handler: Handler = record_only, *, make_world=World, answer_within_s=ANSWER_WITHIN_S, retry_after_s=None):
         self._runs_folder = data / "runs"
         self._owner = State(data / "state.db")  # the owner's own stop switch, across all runs
         self._owner.db.execute(
@@ -35,6 +35,7 @@ class FrontDoor:
         self._handler = handler
         self._make_world = make_world
         self._answer_within_s = answer_within_s
+        self._retry_after_s = retry_after_s  # look again at open work this often; None: only when an event comes
         self._locks: dict[str, asyncio.Lock] = {}
         self._tasks: set[asyncio.Task] = set()
         self._opened: dict[str, Run] = {}
@@ -71,7 +72,7 @@ class FrontDoor:
                     run.memory.remember("business", "owner", topic, text, source="start_session", at=args["virtual_now"])
             opening = Event("session.started", "session.started", args["virtual_now"], {})
             run.record(opening)
-            self._background(run.handle(opening, self._handler))
+            self._background(self._work(run, opening))
             return run.keep_answer("start", {"accepted": True, "message": "Session open."})
 
     async def deliver(self, args: dict, run_id: str | None = None) -> dict:
@@ -89,9 +90,9 @@ class FrontDoor:
             if event.kind == "owner.changed":
                 run.state.hold_prices(event.id)  # before anything else, even work that already started
             run.record(event)
-            if event.kind == "tick":
+            if event.kind != "owner.changed":
                 self.finish_open_work(run, except_for=event.id)
-            work = self._background(run.handle(event, self._handler))
+            work = self._background(self._work(run, event))
             done, _ = await asyncio.wait({work}, timeout=self._answer_within_s)
             finished, note = work.result() if done else (False, "Still working on it.")
             if event.kind == "owner.changed" and finished:
@@ -119,7 +120,8 @@ class FrontDoor:
                 if run.outbox.in_flight == 0:
                     break
                 await asyncio.sleep(0.05)
-            answer = {"stopped": run.outbox.in_flight == 0, "open_actions": run.outbox.unfinished()}
+            # The switch is on, so nothing new can start. A write that left before it and has no answer yet is counted as open.
+            answer = {"stopped": True, "open_actions": run.outbox.unfinished()}
             return run.keep_answer(key, answer)
 
     # Behind the tools
@@ -131,7 +133,25 @@ class FrontDoor:
             return
         for event in run.open_events():
             if event.id != except_for and event.id not in run.busy:
-                self._background(run.handle(event, self._handler))
+                self._background(self._work(run, event))
+
+    async def _work(self, run: Run, event: Event) -> tuple[bool, str]:
+        result = await run.handle(event, self._handler)
+        self._use_quiet_time(run)
+        return result
+
+    def _use_quiet_time(self, run: Run | None) -> None:
+        """Questions to people wait until nobody waits for us."""
+        when_idle = getattr(self._handler, "when_idle", None)
+        if when_idle and run and not run.busy and not run.stopped():
+            self._background(when_idle(run))
+
+    async def keep_trying(self) -> None:
+        """Runs beside the relay, so an outage in the world does not leave work lying until the next event."""
+        while self._retry_after_s:
+            await asyncio.sleep(self._retry_after_s)
+            self.finish_open_work()
+            self._use_quiet_time(self.run)
 
     async def settle(self) -> None:
         """Wait for background work."""

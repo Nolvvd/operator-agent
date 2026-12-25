@@ -894,3 +894,20 @@ def test_no_reminder_goes_to_somebody_who_just_wrote(office):
             assert market.mails() == ["Hi", "Yes, we can."]
 
     asyncio.run(go())
+
+
+def test_a_market_of_400_people_still_fits_the_lead(office):
+    async def go():
+        market, script = Market(), Script(lead=[lead(), lead(("outreach", "Zed"))], outreach=[act("send_first_email", "Hi")])
+        async with office(market, script) as door:
+            pipeline = door.run.pipeline
+            for n in range(400):
+                pipeline.meet(f"Person {n}", {"company": f"Company {n}", "about": "Sells things to people. " * 8})
+                pipeline.move(f"person {n}", "declined", "said no")
+            pipeline.meet("Zed", {"company": "Zed Shop"})
+            await door.deliver(event("t1", "tick"))
+            seen = [user for agent, _, user in script.asked if agent == "lead"][-1]
+            assert "zed: stage=new" in seen and len(seen) < 9000 * 4 + 5000
+            assert market.mails("Zed") == ["Hi"]
+
+    asyncio.run(go())

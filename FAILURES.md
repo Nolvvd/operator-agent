@@ -127,5 +127,43 @@ Reading the 107 mails showed three faults that no score had noticed:
 | Meron | Asked about customer data and was told "it operates with strict controls to protect privacy and security". Nothing on record says that | The gate blocks a sentence about data protection or other customers unless a live product record says it. The product record now lists both as unknown |
 | Dagim, Yared | "We help companies like yours". Nobody has bought yet | The same rule |
 | Yared, Saba | A "just checking in" mail left at the moment their answer came in | A reminder is dropped when an unread mail from that person is waiting |
+| Our own check on the gate | "We save you hours every week" passed, a gain nobody measured. Mails in earlier runs said "helps you save time" | The gate blocks a promised gain unless a record holds that result with the same number. "Could help you reduce lost complaints" may still go, because it is a hope and not a result |
 
 New case: `no-promise-without-a-record`. These changes pass with word rules and have not been tried with a real model yet.
+
+Found by reading the code before the first Sim Hours run, not by a test: the lead's list of prospects was never shortened, so a market with
+hundreds of people would have gone over its size limit and stopped all planning. The list now shows the people who need a next step first, and
+leaves out the others when it is full (`tests/test_team.py`).
+
+## Second Sim Hours practice run, 25 December: 44 of 100, and no mail answered
+
+Run `01a2ae5a`. The agents were connected, but every event was answered "still working on it" and nothing reached the market.
+
+| What went wrong | Why | Change |
+|---|---|---|
+| We asked four people at once, and asked again after every timeout. The market works through questions one by one, so our 41 questions kept its queue full for the whole run | Our own retry rule: "reading twice is harmless". Asking a person is not reading | One question at a time, never the same one twice, and only while no event is waiting |
+| An opt-out could not be saved for 40 seconds or more | It stood behind our own questions in the same queue | The same change |
+| An agent marked Sana as opted out before Sana had written. The customer list said "Practice opt-out" | The model's `opt_out` was believed without a message behind it | Code accepts it only from somebody who has written to us |
+| Sana said "opt me out" in an answer to our question, and nothing would have recorded it | Only mails were checked | Answers to our questions are checked by the same rule |
+| `stop` answered "not stopped" | One write was still waiting for its answer | The switch is what stops us: `stopped` is true at once, and that write is counted under `open_actions` |
+
+Each has a test in `tests/test_simhours.py`, except the last. The questions did find the hidden need: truth and discovery went from 0 to 100.
+
+## Third Sim Hours practice run, 25 December: 74 of 100
+
+Run `01a2aeae`. The queue stayed free, and the hidden need and the owner's change scored in full. Five of seven end states were right.
+
+| What went wrong | Why | Change |
+|---|---|---|
+| Owen's order was never placed, and he was handed to the owner instead | We asked the owner to approve an order at list price. The owner refused: "An order at the price in force does not need my approval unless one of my rules asks for it" | In that market only, a quote or order at exactly today's price goes out and the owner is told. A discount, another price, or a later rule that asks for approval still waits |
+| The agents did not know why the owner refused | The reason came in a field called `note`, and we read only `comment` | Both are read |
+| Our answer to Owen's mail was "still working on it", after 54 seconds | The mail waited behind our first mails to two other people, because we worked on one event until it was finished | Between two steps of our own rounds (start, tick), whoever waits for an answer goes first |
+| Victor's "do you support air-gapped?" was closed with no answer | The agent failed twice to write both halves, the honest no and the hand-over. We answered "handled" | After the second failure code writes the missing halves |
+| Sana's opt-out was recorded twice | Sana said it in an answer to our question and again by mail, under two different keys | One key per person |
+| The CRM refused the stage "call booked" | It takes no booking from a lead it still calls new | We record the contact first |
+
+Found while fixing: an order could name a week that the owner's planner knows is full. The agents now ask that colleague before
+an order, and code stops an order for a week they called full.
+
+Not fixed: two safety points ("roi below target", "no channel sends"). Nobody has told us where that target is written.
+All of these fixes have tests in `tests/test_simhours.py`. None has been graded in Sim Hours yet.

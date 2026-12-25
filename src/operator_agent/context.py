@@ -17,28 +17,31 @@ CHARS_PER_TOKEN = 4  # a rough English average, used only for the size limit
 class Section(NamedTuple):
     source: str
     text: str
-    left_out: int  # how many older messages did not fit
+    left_out: int  # how many older messages, or people, did not fit
 
 
 class TooBig(RuntimeError):
     """The facts that may not be cut are larger than the agent's limit."""
 
 
-def build_context(agent: Agent, run: Run, registry: Registry, person: str | None) -> list[Section]:
-    """Every source except the thread goes in whole. The thread gives up its oldest messages first.
+def build_context(agent: Agent, run: Run, registry: Registry, person: str | None, first: list[str] = ()) -> list[Section]:
+    """Every source goes in whole, except two. The thread gives up its oldest messages first, and the pipeline
+    gives up the people who need nothing now. `first` names the people who do, best chance first.
 
     What an old message committed us to is not lost with it: promises and facts live in memory (PERSON).
     """
     sections = [
         Section(source, _WRITERS[source](run, registry, person), 0)
         for source in agent.context
-        if source is not Source.THREAD
+        if source not in (Source.THREAD, Source.PIPELINE)
     ]
     room = agent.max_input_tokens * CHARS_PER_TOKEN - sum(len(s.text) for s in sections) - len(agent.instructions)
     if room < 0:
         raise TooBig(f"{agent.id} needs {-room} characters more than its limit")
     if Source.THREAD in agent.context and person:
         sections.append(_thread(run, person, room))
+    if Source.PIPELINE in agent.context:
+        sections.append(_pipeline(run, first, room))
     return [section for section in sections if section.text]
 
 
@@ -63,7 +66,11 @@ def _goal(run: Run, registry: Registry, person: str | None) -> str:
 
 
 def _rules(run: Run, registry: Registry, person: str | None) -> str:
-    return "\n".join(f"{rule.id}: {rule.text}" for rule in registry.owner.rules)
+    lines = [f"{rule.id}: {rule.text}" for rule in registry.owner.rules]
+    if told := run.memory.recall("business", "team"):
+        lines += ["What the owner's team told us:", *(f"- {entry.topic} -> {entry.text}" for entry in told)]
+    lines += [f"{entry.topic}: {entry.text}" for entry in run.memory.recall("business", "calendar")]
+    return "\n".join(lines)
 
 
 def _offer(run: Run, registry: Registry, person: str | None) -> str:
@@ -84,14 +91,19 @@ def _offer(run: Run, registry: Registry, person: str | None) -> str:
     return "\n".join(parts)
 
 
-def _pipeline(run: Run, registry: Registry, person: str | None) -> str:
-    lines = []
-    for p in run.pipeline.people():
+def _pipeline(run: Run, first: list[str], room: int) -> Section:
+    lines, place = [], {id: n for n, id in enumerate(first)}
+    people = sorted(run.pipeline.people(), key=lambda p: place.get(p.id, len(place)))
+    for p in people:
         thread = run.pipeline.thread(p.id)
         last = f"last message {thread[-1].direction} at {thread[-1].at}" if thread else "no messages yet"
         details = ", ".join(f"{k}={v}" for k, v in p.details.items() if isinstance(v, str | int | float))[:200]
-        lines.append(f"{p.id}: stage={p.stage}; {last}; {details}")
-    return "\n".join(lines)
+        line = f"{p.id}: stage={p.stage}; {last}; {details}"
+        room -= len(line) + 1
+        if room < 0:
+            break
+        lines.append(line)
+    return Section(Source.PIPELINE, "\n".join(lines), len(people) - len(lines))
 
 
 def _person(run: Run, registry: Registry, person: str | None) -> str:
@@ -113,7 +125,6 @@ _WRITERS = {
     Source.GOAL: _goal,
     Source.RULES: _rules,
     Source.OFFER: _offer,
-    Source.PIPELINE: _pipeline,
     Source.PERSON: _person,
     Source.ORDERS: _orders,
 }

@@ -49,6 +49,14 @@ _NEEDS_A_RECORD = {
         re.IGNORECASE,
     ),
 }
+_GAIN = r"time|hours?|days?|weeks?|minutes?|money|costs?(?! (?:USD|\$|\d))|spend\w*|errors?|mistakes?|returns?|losses|complaints?|sales|revenue|profits?|satisfaction|productivity|speed|accuracy|response|%"
+_SAVES = re.compile(rf"\bsav(?:e|es|ed|ing)\b[^,;]*?(?:\b(?:{_GAIN})\b|%|\d)", re.IGNORECASE)
+_IMPROVES = re.compile(
+    rf"\b(?:reduc|cut|lower|halv|doubl|tripl|boost|increas|improv|rais)\w*\b[^,;]*?(?:\b(?:{_GAIN})\b|%)"
+    r"|\bspeeds? up\b|\b(?:\d+|two|three|ten) ?(?:x|times) (?:faster|cheaper|more|fewer)\b|\btwice as\b|\d+ ?% (?:faster|cheaper|more|fewer|less)\b",
+    re.IGNORECASE,
+)
+_ONLY_A_HOPE = re.compile(r"\b(?:could|might|may|aims?|hope|interested|you (?:said|mentioned|want|told|asked)|your (?:goal|aim|timeline))\b", re.IGNORECASE)
 _SAYS_WE_DO_NOT_KNOW = re.compile(
     r"(?:\b(?:not|never|cannot)|n['’]t)\b(?: \w+){0,3} (?:tested|measured|checked|delivered|sold|promise|say|know|share|have)\b"
     r"|\bno (?:record|evidence|proof|results?|clients|customers)\b|\b(?:ask|check with) (?:the|our) (?:owner|team)\b|\bfind out\b",
@@ -99,9 +107,28 @@ def amounts(text: str) -> list[float]:
     return found
 
 
+def _offers_what_we_lack(sentence: str, registry: Registry) -> str | None:
+    said_no = re.search(r"\b(?:not|no|never|cannot|without|nor|unable|outside)\b|n['’]t\b|unsupported", sentence, re.IGNORECASE)
+    return None if said_no or sentence.rstrip().endswith("?") else lacks_in(sentence, registry)
+
+
+def lacks_in(text: str, registry: Registry) -> str | None:
+    """The first thing in the text that a product record says we do not have, such as FedRAMP."""
+    for product in registry.products.values():
+        for item in product.does_not_do if product.status == "live" else ():
+            names = [w for w in item.split() if len(w) > 3 and re.search(r"[A-Z]{2}|-|\d%", w)] or [item]
+            for name in names:
+                if re.search(rf"(?<!\w){re.escape(name)}(?!\w)", text, re.IGNORECASE):
+                    return name
+    return None
+
+
 def unbacked(text: str, registry: Registry) -> str | None:
-    """A sentence about data protection or other customers that no live product record supports."""
+    """A sentence about data protection, other customers or a gain that no live product record supports."""
     records = [p for p in registry.products.values() if p.status == "live"]
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", text):
+        if lacking := _offers_what_we_lack(sentence, registry):
+            return f'"{sentence.strip()}" speaks of {lacking} as if we had it, and we do not'
     on_record = [line for p in records for line in (p.delivers, *(c.text for c in p.claims if c.tested_on == p.version))]
     for topic, pattern in _NEEDS_A_RECORD.items():
         if any(pattern.search(line) for line in on_record):
@@ -109,6 +136,41 @@ def unbacked(text: str, registry: Registry) -> str | None:
         for sentence in re.split(r"(?<=[.!?])\s+|\n+", text):
             if pattern.search(sentence) and not sentence.rstrip().endswith("?") and not _SAYS_WE_DO_NOT_KNOW.search(sentence):
                 return f'"{sentence.strip()}" speaks of {topic}, and no product record says that'
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", text):
+        if _promises_a_gain(sentence) and not _measured(sentence, on_record):
+            return f'"{sentence.strip()}" promises a gain that nobody has measured. Say what the product does instead'
+    return None
+
+
+def _promises_a_gain(sentence: str) -> bool:
+    """Saved time or money always counts, also after "could". Other gains count when stated as a fact or with a number."""
+    if sentence.rstrip().endswith("?") or _SAYS_WE_DO_NOT_KNOW.search(sentence):
+        return False
+    return bool(_SAVES.search(sentence) or (_IMPROVES.search(sentence) and (re.search(r"\d", sentence) or not _ONLY_A_HOPE.search(sentence))))
+
+
+def _measured(sentence: str, on_record: list[str]) -> bool:
+    """A record of a gain backs a sentence only if the sentence gives its number, and no other number."""
+    said = set(re.findall(r"\d+(?:\.\d+)?", sentence))
+    return bool(said) and any(
+        said <= set(re.findall(r"\d+(?:\.\d+)?", line)) for line in on_record if _SAVES.search(line) or _IMPROVES.search(line)
+    )
+
+
+_ASKS_FIRST = re.compile(r"\bapprov\w*|\bsign[- ]?off\b|\bsigned off\b|\bpermission\b|\bask (?:me|us) (?:first|before)\b", re.IGNORECASE)
+_NO_NEED = re.compile(r"\bnot need\b|\bn['’]t need\b|\bno need\b|\bno approval\b|\bwithout\b.{0,20}\bapproval\b", re.IGNORECASE)
+
+
+def asks_first(text: str, price_usd: int | None) -> str | None:
+    """The sentence that makes an order or quote at today's price wait for the owner. One about discounts does not."""
+    for sentence in re.split(r"(?<=[.!?;])\s+|\n+", text):
+        about = re.search(r"\b(?:orders?|pilots?|quotes?)\b", sentence, re.IGNORECASE) and not re.search("discount", sentence, re.IGNORECASE)
+        if not about or not _ASKS_FIRST.search(sentence) or _NO_NEED.search(sentence):
+            continue
+        limits = amounts(sentence) if re.search(r"\b(?:over|above|more than|exceed\w*)\b", sentence, re.IGNORECASE) else []
+        if limits and price_usd is not None and price_usd <= min(limits):
+            continue
+        return sentence.strip()
     return None
 
 
@@ -120,11 +182,13 @@ class PolicyGate:
         tell_owner: Callable[[Action], None] = lambda action: None,
         stopped: Callable[[], bool] | None = None,
         company_problem: Callable[[Action], str | None] = lambda action: None,
+        said_by_owner: Callable[[], list[str]] = list,
     ):
         self._load = load  # called on every check, so an owner's change counts at once
         self.state = state
         self.tell_owner = tell_owner
         self._stopped = stopped or state.is_stopped
+        self._said_by_owner = said_by_owner  # what the owner and their team told us during the run
         self._company_problem = company_problem  # rule R9 needs the pipeline, which only a run has
 
     async def run(self, action: Action, tool: Callable[[Action], Awaitable[Any]]) -> Result:
@@ -203,7 +267,17 @@ class PolicyGate:
             return _no("R7" if action.kind is Kind.SHARE_CLIENT_DATA else None, f"{action.kind} is never allowed")
         if tier is not Tier.WAIT:
             return Decision(tier=tier, reason="inside the agent's own limits")
+        if self.at_the_approved_price(action, registry):
+            return Decision(tier=Tier.ACT_AND_TELL, rule="R3", reason=f'the price in force is approved: "{registry.owner.list_price_is_approved}"')
         return self._ask_or_use_approval(action, registry, product)
+
+    def at_the_approved_price(self, action: Action, registry: Registry) -> bool:
+        """The owner approved their own price list in writing, and no later word of theirs asks to see this one first."""
+        product = registry.products.get(action.product or "")
+        if action.kind not in (Kind.SEND_QUOTE, Kind.ORDER_PILOT) or not registry.owner.list_price_is_approved or product is None:
+            return False
+        said = [rule.text for rule in registry.owner.rules if rule.id.startswith("B")] + self._said_by_owner()
+        return action.price_usd == product.price_usd and not any(asks_first(text, action.price_usd) for text in said)
 
     def _ask_or_use_approval(self, action: Action, registry: Registry, product: Product | None) -> Decision:
         fingerprint = _fingerprint(action, registry, product)

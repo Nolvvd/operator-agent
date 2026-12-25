@@ -49,9 +49,9 @@ class McpHttp:
     async def close(self) -> None:
         await self._http.aclose()
 
-    async def call(self, tool: str, args: dict):
+    async def call(self, tool: str, args: dict, timeout_s: float | None = None):
         """Call a tool and return its content as plain data."""
-        result = await self._rpc("tools/call", {"name": tool, "arguments": args})
+        result = await self._rpc("tools/call", {"name": tool, "arguments": args}, timeout_s)
         text = "".join(part.get("text", "") for part in result.get("content") or [])
         data = result.get("structuredContent")
         if data is None:
@@ -63,18 +63,18 @@ class McpHttp:
             raise McpError(f"{tool}: {text[:300]}")
         return data
 
-    async def _rpc(self, method: str, params: dict) -> dict:
+    async def _rpc(self, method: str, params: dict, timeout_s: float | None = None) -> dict:
         self._next_id += 1
         request_id = self._next_id
-        response = await self._post({"jsonrpc": "2.0", "id": request_id, "method": method, "params": params})
+        response = await self._post({"jsonrpc": "2.0", "id": request_id, "method": method, "params": params}, timeout_s)
         message = _message(response, request_id)
         if "error" in message:
             raise McpError(f"{method}: {str(message['error'])[:300]}")
         return message.get("result") or {}
 
-    async def _post(self, body: dict) -> httpx.Response:
+    async def _post(self, body: dict, timeout_s: float | None = None) -> httpx.Response:
         headers = {"Mcp-Session-Id": self._session} if self._session else {}
-        response = await self._http.post(self.url, json=body, headers=headers)
+        response = await self._http.post(self.url, json=body, headers=headers, timeout=timeout_s or httpx.USE_CLIENT_DEFAULT)
         if response.status_code >= 400:
             raise McpError(f"HTTP {response.status_code} on {body['method']}", response.status_code)
         self._session = response.headers.get("mcp-session-id", self._session)

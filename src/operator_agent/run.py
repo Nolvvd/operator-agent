@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS events (
     note TEXT
 );
 """
+OUR_ROUNDS = ("session.started", "tick")  # work nobody outside waits for
 MAX_ATTEMPTS = 3
 
 
@@ -105,6 +106,26 @@ class Run:
                 return await self._handle(event, handler)
         finally:
             self.busy.discard(event.id)
+
+    async def make_way(self, event_id: str) -> None:
+        """Called between the steps of our own rounds (start, tick): whoever waits for an answer goes first.
+
+        The lock serves its queue in order, so we get it back after everybody who was already waiting.
+        """
+        while self.is_our_round(event_id) and any(not self.is_our_round(id) for id in self.busy):
+            self._one_at_a_time.release()
+            await self._one_at_a_time.acquire()
+
+    def is_our_round(self, event_id: str) -> bool:
+        row = self.db.execute("SELECT kind FROM events WHERE event_id = ?", (event_id,)).fetchone()
+        return bool(row) and row[0] in OUR_ROUNDS
+
+    def mails_after(self, event_id: str) -> list[Event]:
+        rows = self.db.execute(
+            "SELECT event_id, kind, virtual_now, payload FROM events WHERE kind = 'mail.received'"
+            " AND n > (SELECT n FROM events WHERE event_id = ?)", (event_id,)
+        ).fetchall()  # fmt: skip
+        return [Event(id, kind, now, json.loads(payload)) for id, kind, now, payload in rows]
 
     async def _handle(self, event: Event, handler: Handler) -> tuple[bool, str]:
         status, attempts, note = self.db.execute(

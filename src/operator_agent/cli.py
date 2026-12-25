@@ -1,4 +1,4 @@
-"""Commands: demo, eval, market, serve, spend, stop, resume."""
+"""Commands: demo, eval, harness, market, serve, spend, stop, resume."""
 
 import argparse
 import asyncio
@@ -12,6 +12,7 @@ import httpx
 from dotenv import load_dotenv
 
 from .evals import fingerprint, run_evals
+from .factory import Factory, run_harness, shared_secret
 from .front_door import FrontDoor
 from .market import run_market
 from .mcp_http import McpHttp
@@ -79,21 +80,32 @@ async def serve(record: bool) -> None:
     team = Team(REGISTRY, _model(real=True))
     _warn_if_not_graded()
     try:
-        await Relay(FrontDoor(DATA, team), client).serve()
+        door = FrontDoor(DATA, team, retry_after_s=20)
+        retries = asyncio.create_task(door.keep_trying())
+        try:
+            await Relay(door, client).serve()
+        finally:
+            retries.cancel()
     finally:
         await team.close()
 
 
-async def market(name: str, real: bool, people: int | None, days: int) -> None:
+async def market(name: str, real: bool, people: int | None, days: int, harness: bool) -> None:
     """Run the practice market and write its report."""
     model = _model(real)
     folder = DATA / "market" / name
     prices = {p.id: p.price_usd for p in load_registry(REGISTRY).products.values()}
+    factory = Factory(shared_secret(DATA)) if harness else None
     try:
-        result, run_folder = await run_market(folder, ROOT / "market", REGISTRY, model, people=people, days=days)
+        if factory:
+            who = await factory.call("describe", {})  # before the first mail, so nobody buys what we cannot order
+            print(f"Pilot orders go to {who['name']} {who['version']}, contract {who['contract_version']}.")
+        result, run_folder = await run_market(folder, ROOT / "market", REGISTRY, model, people=people, days=days, factory=factory)
         report = score(result, run_folder, model.usage(name), prices)
     finally:
         await model.close()
+        if factory:
+            await factory.close()
     (folder / "report.json").write_text(json.dumps(report, indent=1, ensure_ascii=False), encoding="utf-8")
     text = as_text(report)
     (folder / "report.md").write_text(text, encoding="utf-8")
@@ -164,12 +176,13 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
     logging.getLogger("httpx").setLevel(logging.WARNING)  # one line per poll is noise
     parser = argparse.ArgumentParser(prog="operator-agent")
-    parser.add_argument("command", choices=["demo", "eval", "market", "serve", "spend", "stop", "resume"])
+    parser.add_argument("command", choices=["demo", "eval", "harness", "market", "serve", "spend", "stop", "resume"])
     parser.add_argument("--record", action="store_true", help="serve: only log events, with no agents")
     parser.add_argument("--real", action="store_true", help="market, eval: use the real models (without it, free word rules)")
     parser.add_argument("--name", default=None, help="market, eval: a name for this run")
     parser.add_argument("--people", type=int, default=None, help="market: how many prospects, spread over all kinds")
     parser.add_argument("--days", type=int, default=28, help="market: how many days to run")
+    parser.add_argument("--harness", action="store_true", help="market: place pilot orders with the Week 2 harness")
     parser.add_argument("--times", type=int, default=3, help="eval: how often to try each case")
     parser.add_argument("--only", default=None, help="eval: only cases whose name holds this")
     options = parser.parse_args()
@@ -180,7 +193,13 @@ def main() -> None:
     elif command == "eval":
         asyncio.run(evaluate(name, options.real, options.times, options.only))
     elif command == "market":
-        asyncio.run(market(name, options.real, options.people, options.days))
+        asyncio.run(market(name, options.real, options.people, options.days, options.harness))
+    elif command == "harness":
+        code = Path(os.environ.get("HARNESS_FOLDER") or ROOT.parents[1] / "Week-2" / "week2-harness")
+        try:
+            raise SystemExit(run_harness(code, DATA))
+        except KeyboardInterrupt:
+            print("The harness is closed.")
     elif command == "spend":
         asyncio.run(spend())
     elif command == "serve":

@@ -1,11 +1,12 @@
 id: pilot
-version: 2
+version: 3
 role: Turns an agreed pilot into one order and keeps the customer informed.
 model: fast
-context: [offer, person, thread, orders]
-max_input_tokens: 4000
+context: [offer, rules, person, thread, orders]
+max_input_tokens: 7000
 actions: [order_pilot, send_answer, hand_to_owner]
 instructions: |
   Order a pilot only when this person clearly agreed to buy it and may decide. Quote their words in the note.
   If someone else must decide, propose hand_to_owner instead.
+  If they named a start week, put it in when, such as week-2.
   When an order changes state, tell the customer what it means for them in two sentences.

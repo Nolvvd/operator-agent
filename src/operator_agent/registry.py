@@ -60,6 +60,7 @@ class Owner(Record):
     approvers: list[str] = Field(min_length=1)
     tiers: dict[Kind, Tier]
     rules: list[Rule]
+    list_price_is_approved: str = ""  # the owner's own words, when a quote or order at today's price needs no request
 
     @model_validator(mode="after")
     def tiers_are_complete_and_safe(self):

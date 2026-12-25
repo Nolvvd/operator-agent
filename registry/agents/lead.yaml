@@ -3,7 +3,7 @@ version: 5
 role: Plans the next step for each prospect and hands tasks to the specialists. Never writes to a prospect.
 model: fast
 context: [goal, rules, offer, pipeline]
-max_input_tokens: 6000
+max_input_tokens: 9000
 actions: [save_note, pause_prospect, hand_to_owner]
 may_hand_to: [research, outreach, conversation, pilot]
 instructions: |

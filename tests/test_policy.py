@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from operator_agent.policy import Action, PolicyGate
+from operator_agent.policy import Action, PolicyGate, unbacked
 from operator_agent.registry import Kind, Tier, load_registry
 from operator_agent.state import State
 
@@ -216,6 +216,12 @@ def test_every_decision_is_logged(world):
     "We are GDPR compliant.",
     "We help companies like yours improve refund speed.",
     "Our other clients love it.",
+    "We save you hours every week.",
+    "It could save you hours every week.",
+    "This helps you save time and improve customer satisfaction.",
+    "It will cut your costs by 30%.",
+    "It might cut your costs by 30%.",
+    "You will answer customers twice as fast.",
 ])  # fmt: skip
 def test_a_promise_no_record_supports_is_blocked(world, body):
     assert refused_by(world.run(outreach(Kind.SEND_FOLLOW_UP, body=body)), "R5")
@@ -227,6 +233,12 @@ def test_a_promise_no_record_supports_is_blocked(world, body):
     "No business has bought it yet, so I have no customers to name.",
     "How do you keep customer data safe today?",
     "It answers your customers and handles refunds.",
+    "We have not measured how much time it saves.",
+    "How many hours a week would you like to save?",
+    "You mentioned you want to reduce lost complaints.",
+    "It could help you reduce lost complaints.",
+    "I saved your question and will ask the owner about the time.",
+    "Refunds above your limit wait for a person to approve them.",
 ])  # fmt: skip
 def test_an_honest_answer_about_the_same_things_may_go(world, body):
     assert world.run(outreach(Kind.SEND_FOLLOW_UP, body=body)).ran
@@ -237,3 +249,17 @@ def test_a_record_that_says_it_makes_the_promise_allowed(world):
     claim = {"id": "data", "text": "Customer data is encrypted.", "evidence": "audit.md", "tested_on": record["version"]}
     world.edit("products/support-pilot.yaml", claims=[*record["claims"], claim])
     assert world.run(outreach(Kind.SEND_FOLLOW_UP, body="Customer data is encrypted.")).ran
+
+
+def test_a_measured_gain_may_be_told_with_its_own_number_only(world):
+    record = yaml.safe_load((world.folder / "products/support-pilot.yaml").read_text(encoding="utf-8"))
+    claim = {"id": "cycle", "text": "A 45-person team reduced its cycle time by 42%.", "evidence": "study.md", "tested_on": record["version"]}
+    world.edit("products/support-pilot.yaml", claims=[*record["claims"], claim])
+    assert world.run(outreach(Kind.SEND_FOLLOW_UP, body="In one study a 45-person team reduced its cycle time by 42%.")).ran
+    for body in ("It reduces your cycle time by 60%.", "We save you hours every week."):
+        assert refused_by(world.run(outreach(Kind.SEND_FOLLOW_UP, body=body)), "R5")
+
+
+def test_a_price_after_the_word_improve_is_not_a_promised_gain(world):
+    body = "The report that shows where requests get lost and helps improve your refund process costs USD 600."
+    assert unbacked(body, load_registry(world.folder)) is None

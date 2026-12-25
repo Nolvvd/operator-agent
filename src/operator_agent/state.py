@@ -89,6 +89,16 @@ class State:
         """The fingerprint and the saved action behind an id from the approval queue."""
         return self.db.execute("SELECT fingerprint, action FROM approvals WHERE world_id = ?", (world_id,)).fetchone()
 
+    def waiting_ids(self) -> list[str]:
+        """Requests that the owner has not answered, by the id of the owner's queue."""
+        rows = self.db.execute("SELECT world_id FROM approvals WHERE status = 'pending' AND world_id IS NOT NULL ORDER BY rowid")
+        return [id for (id,) in rows]
+
+    def approval_id_for(self, key: str) -> str:
+        """The id of the approval that this action used."""
+        row = self.db.execute("SELECT world_id FROM approvals WHERE used_by = ?", (key,)).fetchone()
+        return (row and row[0]) or ""
+
     def is_waiting(self, person: str, kind: str | None = None, except_key: str | None = None) -> bool:
         """Whether something for this person is already waiting for the owner."""
         rows = self.db.execute("SELECT action FROM approvals WHERE status = 'pending'").fetchall()
