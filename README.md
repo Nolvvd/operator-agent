@@ -48,7 +48,12 @@ uv run operator-agent demo
 | Contacts | `contacts.py` | One active contact per company (rule R9), asked by the gate before every action |
 | Ranking | `ranking.py`, `registry/ranking.yaml` | Best chance first, everyone gets a turn; results in the run move the chances a little |
 | Evals | `evals.py`, `evals/cases.yaml` | 23 small situations, each tried several times for every version |
+| Fresh wordings | `evals/wording/` | 96 new sentences that measure how well free words are read (`CLAIMS.md`, gap 23) |
+| Sim Hours results | `evals/simhours/runs.json` | The score and misses of each run in the market we did not write |
 | World | `world.py` | Calls the run's tools and logs their real shapes in `data/runs/` |
+
+**Framework and models.** LangGraph runs the steps and saves the checkpoints. The lead, research and pilot agents use
+gemini-3.5-flash-lite on the free tier. Outreach and conversation use openai/gpt-4.1-mini through OpenRouter.
 
 The code is in `src/operator_agent/`. `relay.py` and `mcp_http.py` are adapted from my Week 2 harness
 (github.com/Nolvvd/agent-factory-harness). The rest is new.
@@ -70,10 +75,11 @@ the full trace. The score comes from the market's records, not from what the age
 ### From a run to the repo
 
 ```
-uv run operator-agent publish --name week1       writes RESULTS.md, memory/ and traces/ from that run
+uv run operator-agent publish --name week2       writes RESULTS.md, memory/ and traces/ from that run
 ```
 
-It counts every figure from the run's own files, so the page cannot say more than the traces do.
+It counts every figure from the run's own files, so the page cannot say more than the traces do. The repository holds the result
+for `week2`, 36 prospects over four simulated weeks. `market/results/week1.md` is the full week before it, on older code.
 
 ### One agent instead of five
 
@@ -132,5 +138,6 @@ are in the `decisions` table of the run's `run.db`.
 | `ARCHITECTURE.md` | The agents, how work moves, how a run survives a crash |
 | `CONTEXT.md` | What each agent sees, and how memory works |
 | `AUTONOMY.md` | What the agents do alone and what waits |
+| `RESULTS.md` | The sales week `week2`: the goal, approvals, claims, faults, pilots and costs |
 | `FAILURES.md` | What went wrong and what we changed |
 | `CLAIMS.md` | The evidence for each claim, and the known gaps |

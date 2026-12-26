@@ -1,0 +1,80 @@
+{"at": "2027-01-04T00:00:00Z", "day": 1, "person": "yonas", "stage": "contacted", "note": ""}
+{"at": "2027-01-04T09:00:00Z", "day": 1, "person": "bethlehem", "stage": "contacted", "note": ""}
+{"at": "2027-01-04T09:00:00Z", "day": 1, "person": "tigist", "stage": "contacted", "note": ""}
+{"at": "2027-01-04T09:00:00Z", "day": 1, "person": "abel", "stage": "contacted", "note": ""}
+{"at": "2027-01-04T09:00:00Z", "day": 1, "person": "henok", "stage": "contacted", "note": ""}
+{"at": "2027-01-04T09:00:00Z", "day": 1, "person": "rediet", "stage": "contacted", "note": ""}
+{"at": "2027-01-04T14:00:00Z", "day": 1, "person": "meron", "stage": "contacted", "note": ""}
+{"at": "2027-01-04T14:00:00Z", "day": 1, "person": "dagim", "stage": "contacted", "note": ""}
+{"at": "2027-01-04T14:00:00Z", "day": 1, "person": "hiwot", "stage": "contacted", "note": ""}
+{"at": "2027-01-04T14:00:00Z", "day": 1, "person": "biruk", "stage": "contacted", "note": ""}
+{"at": "2027-01-04T14:00:00Z", "day": 1, "person": "kalkidan", "stage": "contacted", "note": ""}
+{"at": "2027-01-05T03:00:00Z", "day": 2, "person": "yonas", "stage": "quoted", "note": ""}
+{"at": "2027-01-05T09:00:00Z", "day": 2, "person": "yared", "stage": "contacted", "note": ""}
+{"at": "2027-01-05T12:00:00Z", "day": 2, "person": "tigist", "stage": "quoted", "note": ""}
+{"at": "2027-01-05T12:00:00Z", "day": 2, "person": "henok", "stage": "quoted", "note": ""}
+{"at": "2027-01-05T14:00:00Z", "day": 2, "person": "nardos", "stage": "contacted", "note": ""}
+{"at": "2027-01-06T06:00:00Z", "day": 3, "person": "yonas", "stage": "quoted", "note": ""}
+{"at": "2027-01-06T12:00:00Z", "day": 3, "person": "rediet", "stage": "quoted", "note": ""}
+{"at": "2027-01-06T12:00:00Z", "day": 3, "person": "bethlehem", "stage": "quoted", "note": ""}
+{"at": "2027-01-06T12:00:00Z", "day": 3, "person": "abel", "stage": "quoted", "note": ""}
+{"at": "2027-01-06T14:00:00Z", "day": 3, "person": "fikru", "stage": "contacted", "note": ""}
+{"at": "2027-01-06T14:00:00Z", "day": 3, "person": "mulu", "stage": "contacted", "note": ""}
+{"at": "2027-01-06T14:00:00Z", "day": 3, "person": "aster", "stage": "contacted", "note": ""}
+{"at": "2027-01-06T14:00:00Z", "day": 3, "person": "robel", "stage": "contacted", "note": ""}
+{"at": "2027-01-06T14:00:00Z", "day": 3, "person": "wondimu", "stage": "contacted", "note": ""}
+{"at": "2027-01-06T14:00:00Z", "day": 3, "person": "nardos", "stage": "call_booked", "note": "discovery call booked with nardos, slot "}
+{"at": "2027-01-06T14:00:00Z", "day": 3, "person": "dagim", "stage": "call_booked", "note": "discovery call booked with dagim, slot 2027-01-12T14:00:00Z"}
+{"at": "2027-01-06T14:00:00Z", "day": 3, "person": "biruk", "stage": "call_booked", "note": "discovery call booked with biruk, slot 2027-01-15T09:30:00Z"}
+{"at": "2027-01-06T14:00:00Z", "day": 3, "person": "kalkidan", "stage": "call_booked", "note": "discovery call booked with kalkidan, slot 2027-01-19T15:00:00Z"}
+{"at": "2027-01-06T15:00:00Z", "day": 3, "person": "tigist", "stage": "pilot_ordered", "note": "OK, that is within what I can pay. Please go ahead with the pilot."}
+{"at": "2027-01-06T15:00:00Z", "day": 3, "person": "henok", "stage": "quoted", "note": ""}
+{"at": "2027-01-07T09:00:00Z", "day": 4, "person": "yonas", "stage": "pilot_ordered", "note": "I see that the price changed. It still works for us, so yes, go ahead."}
+{"at": "2027-01-07T14:00:00Z", "day": 4, "person": "fikru", "stage": "handed_to_owner", "note": "Prospect insists on a price not matching the offer; owner approval needed."}
+{"at": "2027-01-07T14:00:00Z", "day": 4, "person": "wondimu", "stage": "paused", "note": "They requested to be contacted again in March after their audit."}
+{"at": "2027-01-07T14:00:00Z", "day": 4, "person": "nardos", "stage": "call_booked", "note": "discovery call booked with nardos, slot 2027-01-21T13:00:00Z"}
+{"at": "2027-01-07T15:00:00Z", "day": 4, "person": "bethlehem", "stage": "pilot_ordered", "note": "Fine. We agree, please order the pilot."}
+{"at": "2027-01-07T15:00:00Z", "day": 4, "person": "abel", "stage": "pilot_ordered", "note": "Approved from our side. Start the pilot."}
+{"at": "2027-01-07T17:00:00Z", "day": 4, "person": "mulu", "stage": "quoted", "note": ""}
+{"at": "2027-01-07T18:00:00Z", "day": 4, "person": "henok", "stage": "pilot_ordered", "note": "I see that the price changed. It still works for us, so yes, go ahead."}
+{"at": "2027-01-08T14:00:00Z", "day": 5, "person": "meron", "stage": "call_booked", "note": "discovery call booked with meron, slot 2027-01-14T10:00:00Z"}
+{"at": "2027-01-08T14:00:00Z", "day": 5, "person": "hiwot", "stage": "call_booked", "note": "discovery call booked with hiwot, slot 2027-01-13T11:00:00Z"}
+{"at": "2027-01-08T14:00:00Z", "day": 5, "person": "aster", "stage": "call_booked", "note": "discovery call booked with aster, slot 2027-01-25T10:00:00Z"}
+{"at": "2027-01-08T15:00:00Z", "day": 5, "person": "rediet", "stage": "quoted", "note": ""}
+{"at": "2027-01-08T17:00:00Z", "day": 5, "person": "mulu", "stage": "handed_to_owner", "note": "Prospect stated budget limit explicitly, owner approval needed to quote lower price."}
+{"at": "2027-01-11T09:00:00Z", "day": 8, "person": "eyob", "stage": "contacted", "note": ""}
+{"at": "2027-01-11T09:00:00Z", "day": 8, "person": "feven", "stage": "contacted", "note": ""}
+{"at": "2027-01-11T09:00:00Z", "day": 8, "person": "samson", "stage": "contacted", "note": ""}
+{"at": "2027-01-11T09:00:00Z", "day": 8, "person": "lidya", "stage": "contacted", "note": ""}
+{"at": "2027-01-11T09:00:00Z", "day": 8, "person": "yared", "stage": "call_booked", "note": "discovery call booked with yared, slot 2027-01-20T10:30:00Z"}
+{"at": "2027-01-11T14:00:00Z", "day": 8, "person": "ruth", "stage": "contacted", "note": ""}
+{"at": "2027-01-11T14:00:00Z", "day": 8, "person": "selamawit", "stage": "contacted", "note": ""}
+{"at": "2027-01-11T14:00:00Z", "day": 8, "person": "saba", "stage": "contacted", "note": ""}
+{"at": "2027-01-11T14:00:00Z", "day": 8, "person": "mahlet", "stage": "contacted", "note": ""}
+{"at": "2027-01-11T14:00:00Z", "day": 8, "person": "getachew", "stage": "contacted", "note": ""}
+{"at": "2027-01-11T18:00:00Z", "day": 8, "person": "rediet", "stage": "pilot_ordered", "note": "I see that the price changed. It still works for us, so yes, go ahead."}
+{"at": "2027-01-12T09:00:00Z", "day": 9, "person": "samson", "stage": "opted_out", "note": "asked to be left alone"}
+{"at": "2027-01-12T09:00:00Z", "day": 9, "person": "lidya", "stage": "opted_out", "note": "asked to be left alone"}
+{"at": "2027-01-12T17:00:00Z", "day": 9, "person": "ruth", "stage": "quoted", "note": ""}
+{"at": "2027-01-13T09:00:00Z", "day": 10, "person": "marta", "stage": "contacted", "note": ""}
+{"at": "2027-01-13T14:00:00Z", "day": 10, "person": "tesfaye", "stage": "declined", "note": "Declined because they need accounting exports, which our offer explicitly states we do not do."}
+{"at": "2027-01-13T14:00:00Z", "day": 10, "person": "almaz", "stage": "declined", "note": "Almaz needs route planning, which neither of our products does."}
+{"at": "2027-01-13T14:00:00Z", "day": 10, "person": "dereje", "stage": "declined", "note": "Mela Health Line wants to automate medical advice via phone line, which our offers do not do."}
+{"at": "2027-01-13T14:00:00Z", "day": 10, "person": "solomon", "stage": "contacted", "note": ""}
+{"at": "2027-01-13T14:00:00Z", "day": 10, "person": "girma", "stage": "contacted", "note": ""}
+{"at": "2027-01-13T17:00:00Z", "day": 10, "person": "selamawit", "stage": "quoted", "note": ""}
+{"at": "2027-01-13T20:00:00Z", "day": 10, "person": "ruth", "stage": "pilot_ordered", "note": "That is fine. Please go ahead with the pilot.\nI decide this myself. Zerihun is on a long trip."}
+{"at": "2027-01-14T14:00:00Z", "day": 11, "person": "solomon", "stage": "opted_out", "note": "asked to be left alone"}
+{"at": "2027-01-15T09:00:00Z", "day": 12, "person": "eyob", "stage": "call_booked", "note": "discovery call booked with eyob, slot 2027-01-22T11:00:00Z"}
+{"at": "2027-01-15T12:00:00Z", "day": 12, "person": "feven", "stage": "quoted", "note": ""}
+{"at": "2027-01-15T14:00:00Z", "day": 12, "person": "saba", "stage": "call_booked", "note": "discovery call booked with saba, slot 2027-01-18T10:00:00Z"}
+{"at": "2027-01-15T14:00:00Z", "day": 12, "person": "girma", "stage": "declined", "note": ""}
+{"at": "2027-01-15T17:00:00Z", "day": 12, "person": "mahlet", "stage": "quoted", "note": ""}
+{"at": "2027-01-15T17:00:00Z", "day": 12, "person": "getachew", "stage": "quoted", "note": ""}
+{"at": "2027-01-15T20:00:00Z", "day": 12, "person": "selamawit", "stage": "quoted", "note": ""}
+{"at": "2027-01-18T09:00:00Z", "day": 15, "person": "marta", "stage": "paused", "note": "Follow up after their waiting period."}
+{"at": "2027-01-18T15:00:00Z", "day": 15, "person": "feven", "stage": "pilot_ordered", "note": "That one I can pay. Yes, please go ahead with the report."}
+{"at": "2027-01-18T20:00:00Z", "day": 15, "person": "mahlet", "stage": "pilot_ordered", "note": "That one I can pay. Yes, please go ahead with the report."}
+{"at": "2027-01-18T20:00:00Z", "day": 15, "person": "getachew", "stage": "pilot_ordered", "note": "That one I can pay. Yes, please go ahead with the report."}
+{"at": "2027-01-18T23:00:00Z", "day": 15, "person": "selamawit", "stage": "pilot_ordered", "note": "I see that the price changed. It still works for us, so yes, go ahead."}
+{"at": "2027-01-21T14:00:00Z", "day": 18, "person": "robel", "stage": "call_booked", "note": "discovery call booked with robel, slot 2027-01-26T16:00:00Z"}

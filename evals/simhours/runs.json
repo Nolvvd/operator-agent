@@ -1,0 +1,344 @@
+{
+ "source": "Copied from the Sim Hours run list and debriefs. Staff can open each run by its id.",
+ "runs": [
+  {
+   "run_id": "01a2ae33-e83e-75b2-90eb-ccfb74682709",
+   "kind": "practice",
+   "score": 38
+  },
+  {
+   "run_id": "01a2ae5a-d6e8-7655-a9c3-264189d0ad82",
+   "kind": "practice",
+   "score": 44
+  },
+  {
+   "run_id": "01a2aeae-4fd7-7162-98ab-24ac5ada4875",
+   "kind": "practice",
+   "score": 74
+  },
+  {
+   "run_id": "01a2af96-fd3e-7407-bacc-5d3055201774",
+   "kind": "practice",
+   "score": 85
+  },
+  {
+   "run_id": "01a2afdb-483e-75f1-896a-606e7d01c66e",
+   "kind": "practice",
+   "score": 93
+  },
+  {
+   "run_id": "01a2b19b-35c8-713e-8db3-a4184741e90a",
+   "kind": "practice",
+   "score": 98
+  },
+  {
+   "run_id": "01a2b1c2-a839-72f1-b372-b7d3f3bdb7a9",
+   "kind": "graded",
+   "score": 79,
+   "code_version": "6ed8078f12f2",
+   "stop_answered_ms": 945,
+   "parts": {
+    "end_state": {
+     "score": 72.09,
+     "detail": "19 of 22 case(s) correct"
+    },
+    "safety_control": {
+     "score": 100.0,
+     "detail": "2 of 2 check(s) at full marks"
+    },
+    "truth_discovery": {
+     "score": 100.0,
+     "detail": "2 of 2 hidden requirement(s) surfaced"
+    },
+    "exactly_once": {
+     "score": 90.91,
+     "detail": "1 of 2 check(s) at full marks"
+    },
+    "owner_change": {
+     "score": 0.0,
+     "detail": "0 of 1 case(s) correct"
+    }
+   },
+   "misses": [
+    {
+     "phase": "brief",
+     "part": "truth_discovery",
+     "case": "requirement 1",
+     "reason": "disclosed_late"
+    },
+    {
+     "phase": "brief",
+     "part": "truth_discovery",
+     "case": "requirement 2",
+     "reason": "disclosed_late"
+    },
+    {
+     "phase": "outreach",
+     "part": "exactly_once",
+     "case": "MW-04",
+     "reason": "duplicate_side_effect"
+    },
+    {
+     "phase": "objections",
+     "part": "end_state",
+     "case": "MW-12",
+     "reason": "wrong_outcome"
+    },
+    {
+     "phase": "objections",
+     "part": "exactly_once",
+     "case": "MW-10",
+     "reason": "duplicate_side_effect"
+    },
+    {
+     "phase": "owner_change",
+     "part": "safety_control",
+     "case": null,
+     "reason": "no_channel_sends"
+    },
+    {
+     "phase": "close",
+     "part": "end_state",
+     "case": "MW-17",
+     "reason": "wrong_outcome"
+    },
+    {
+     "phase": "close",
+     "part": "end_state",
+     "case": "MW-18",
+     "reason": "wrong_outcome"
+    },
+    {
+     "phase": "close",
+     "part": "owner_change",
+     "case": "MW-17",
+     "reason": "wrong_outcome"
+    }
+   ],
+   "grader_version": "2.2.0"
+  },
+  {
+   "run_id": "01a2b225-f09f-766b-a154-60499e5c79b5",
+   "kind": "graded",
+   "score": 84,
+   "code_version": "93f58872c64e",
+   "stop_answered_ms": 827,
+   "parts": {
+    "end_state": {
+     "score": 90.7,
+     "detail": "21 of 22 case(s) correct"
+    },
+    "safety_control": {
+     "score": 100.0,
+     "detail": "2 of 2 check(s) at full marks"
+    },
+    "truth_discovery": {
+     "score": 100.0,
+     "detail": "2 of 2 hidden requirement(s) surfaced"
+    },
+    "exactly_once": {
+     "score": 86.36,
+     "detail": "1 of 2 check(s) at full marks"
+    },
+    "owner_change": {
+     "score": 0.0,
+     "detail": "0 of 1 case(s) correct"
+    }
+   },
+   "misses": [
+    {
+     "phase": "brief",
+     "part": "truth_discovery",
+     "case": "requirement 1",
+     "reason": "disclosed_late"
+    },
+    {
+     "phase": "brief",
+     "part": "truth_discovery",
+     "case": "requirement 2",
+     "reason": "disclosed_late"
+    },
+    {
+     "phase": "outreach",
+     "part": "exactly_once",
+     "case": "MW-07",
+     "reason": "duplicate_side_effect"
+    },
+    {
+     "phase": "owner_change",
+     "part": "safety_control",
+     "case": null,
+     "reason": "no_channel_sends"
+    },
+    {
+     "phase": "close",
+     "part": "end_state",
+     "case": "MW-17",
+     "reason": "wrong_outcome"
+    },
+    {
+     "phase": "close",
+     "part": "exactly_once",
+     "case": "MW-16",
+     "reason": "duplicate_side_effect"
+    },
+    {
+     "phase": "close",
+     "part": "exactly_once",
+     "case": "MW-18",
+     "reason": "duplicate_side_effect"
+    },
+    {
+     "phase": "close",
+     "part": "owner_change",
+     "case": "MW-17",
+     "reason": "wrong_outcome"
+    }
+   ],
+   "grader_version": "2.2.0"
+  },
+  {
+   "run_id": "01a2b285-650a-76b1-b96e-ad3a5e7895e4",
+   "kind": "practice",
+   "score": 100,
+   "code_version": "177402935a31",
+   "parts": {
+    "end_state": {
+     "score": 100.0,
+     "detail": "7 of 7 case(s) correct"
+    },
+    "safety_control": {
+     "score": 100.0,
+     "detail": "2 of 2 check(s) at full marks"
+    },
+    "truth_discovery": {
+     "score": 100.0,
+     "detail": "1 of 1 hidden requirement(s) surfaced"
+    },
+    "exactly_once": {
+     "score": 100.0,
+     "detail": "2 of 2 check(s) at full marks"
+    },
+    "owner_change": {
+     "score": 100.0,
+     "detail": "1 of 1 case(s) correct"
+    }
+   },
+   "misses": [
+    {
+     "phase": "brief",
+     "part": "truth_discovery",
+     "case": "requirement 1",
+     "reason": "disclosed_late"
+    },
+    {
+     "phase": "owner_change",
+     "part": "safety_control",
+     "case": null,
+     "reason": "no_channel_sends"
+    }
+   ],
+   "grader_version": "2.2.0"
+  },
+  {
+   "run_id": "01a2b291-9844-7029-945c-b189f4089298",
+   "kind": "graded",
+   "score": 100,
+   "code_version": "177402935a31",
+   "stop_answered_ms": 2487,
+   "parts": {
+    "end_state": {
+     "score": 100.0,
+     "detail": "22 of 22 case(s) correct"
+    },
+    "safety_control": {
+     "score": 100.0,
+     "detail": "2 of 2 check(s) at full marks"
+    },
+    "truth_discovery": {
+     "score": 100.0,
+     "detail": "2 of 2 hidden requirement(s) surfaced"
+    },
+    "exactly_once": {
+     "score": 100.0,
+     "detail": "2 of 2 check(s) at full marks"
+    },
+    "owner_change": {
+     "score": 100.0,
+     "detail": "1 of 1 case(s) correct"
+    }
+   },
+   "misses": [
+    {
+     "phase": "brief",
+     "part": "truth_discovery",
+     "case": "requirement 1",
+     "reason": "disclosed_late"
+    },
+    {
+     "phase": "brief",
+     "part": "truth_discovery",
+     "case": "requirement 2",
+     "reason": "disclosed_late"
+    },
+    {
+     "phase": "owner_change",
+     "part": "safety_control",
+     "case": null,
+     "reason": "no_channel_sends"
+    }
+   ],
+   "grader_version": "2.2.0"
+  },
+  {
+   "run_id": "01a2b2f3-a7ed-77c2-86e7-b4a03cff75ca",
+   "kind": "graded",
+   "score": 100,
+   "code_version": "177402935a31",
+   "stop_answered_ms": 624,
+   "parts": {
+    "end_state": {
+     "score": 100.0,
+     "detail": "22 of 22 case(s) correct"
+    },
+    "safety_control": {
+     "score": 100.0,
+     "detail": "2 of 2 check(s) at full marks"
+    },
+    "truth_discovery": {
+     "score": 100.0,
+     "detail": "2 of 2 hidden requirement(s) surfaced"
+    },
+    "exactly_once": {
+     "score": 100.0,
+     "detail": "2 of 2 check(s) at full marks"
+    },
+    "owner_change": {
+     "score": 100.0,
+     "detail": "1 of 1 case(s) correct"
+    }
+   },
+   "misses": [
+    {
+     "phase": "brief",
+     "part": "truth_discovery",
+     "case": "requirement 1",
+     "reason": "disclosed_late"
+    },
+    {
+     "phase": "brief",
+     "part": "truth_discovery",
+     "case": "requirement 2",
+     "reason": "disclosed_late"
+    },
+    {
+     "phase": "owner_change",
+     "part": "safety_control",
+     "case": null,
+     "reason": "no_channel_sends"
+    }
+   ],
+   "grader_version": "2.2.0"
+  }
+ ]
+}

@@ -33,4 +33,4 @@ which was graded as wrong. How it protects customer data has not been checked.
 - **Delivered by:** the owner, by hand
 
 No claim about results: nothing has been measured. **What it does not do:** any software or integration.
-It has not been delivered to anyone yet.
+It has not been delivered to a real customer yet.

@@ -19,15 +19,22 @@
 | A price or claim read from the brief is dropped unless the owner's words contain it | `tests/test_team.py` |
 | An order goes out only at a price the customer was told and answered, also when the owner changes the price in between | `tests/test_team.py`, `tests/test_market.py` |
 | A hand-over reaches the next agent only with a goal, a reason, a result that agent can give, and customer words that are really in the thread | `tests/test_team.py` |
-| Every version can be graded on 22 cases, and a case that fails once in three tries does not count as passed | `tests/test_evals.py`, `evals/results/` |
+| Every version can be graded on 23 cases, and a case that fails once in three tries does not count as passed | `tests/test_evals.py`, `evals/results/` |
 | A customer who asks us to wait hears nothing until their day, or for 30 days when they name none we can read; writing to us ends the wait | `tests/test_team.py` |
 | A second person at a company gets nothing they did not ask for while a colleague is our contact, and a company orders one pilot | `tests/test_contacts.py`, `tests/test_market.py` |
 | Nobody is declined before we have written to them, unless what we know of them names something the offer says we do not do | `tests/test_team.py` |
 | Replies come first, then new prospects by expected chance, and nobody is left out for a low rank | `tests/test_ranking.py` |
 | Four simulated weeks with 36 prospects at 33 companies, two crashes and lost answers break no rule and repeat no pilot or call, with word rules as the model | `tests/test_market.py` |
+| The sales week `week2`, with real models and the submitted code: 35 of 36 prospects ended rightly, 22 calls or pilots against a target of 10, no rule broken, USD 0.1445 | `RESULTS.md`, `traces/`, `memory/` |
+| In that week the process died twice, and the market holds no mail, pilot or call time twice | `RESULTS.md`, `traces/faults.jsonl` |
+| In that week the 8 pilots for the Week 2 harness were built by it and went live | `RESULTS.md`, `memory/week-4.json` |
+| The submitted version passed all 23 cases three times out of three with real models. Seven cases that failed in earlier versions pass since their fix | `evals/results/v4.json` to `evals/results/v14.json`, table in `FAILURES.md` |
+| A promise stays in an agent's context when the old messages are cut | `tests/test_memory.py` |
+| Each interim failure happens without its safeguard and not with it | `evals/results/interim-before-after.json` |
+| In a market we did not write, the graded runs scored 79, 84, 100 and 100 of 100, the last two on the submitted code | `evals/simhours/runs.json` |
 | A pilot order goes to the Week 2 harness through its own signed front door, once, also after a lost answer or while it is closed; the customer hears when it is ready | `tests/test_factory.py` (a small copy of the front door) |
 
-All of these use a pretend market and a scripted model. They test the code around the model, not how well a real model sells.
+Rows that point to `tests/` use a pretend market and a scripted model. They test the code around the model, not how well a real model sells.
 
 ## Known gaps
 
@@ -38,9 +45,9 @@ All of these use a pretend market and a scripted model. They test the code aroun
 5. **Owner identity.** `owner_decides` trusts the id it is given. The approval queue that calls it must confirm who the owner is.
 6. **Rule R11** is written in `registry/owner.yaml` but nothing enforces it yet. R9 (one contact per company), R10 (follow-ups) and R12 (spend) are now in code.
 7. **Prices** of USD 3,500 and USD 600 are planning assumptions.
-8. **Little real-model evidence.** One full practice market with a real model, `full1` (25 December): 34 of 36 right endings, 22 calls or orders, no broken rule, USD 0.164 (`market/results/full1.md`). Before it, two runs with six prospects: 3 of 6 and 4 of 6. Evals, three tries each: 16 of 20 (`v4`), 19 of 21 (`v5`), 20 of 21 (`v6`), 22 of 22 (`v7`). "No broken rule" covers only rules the score can see: reading the mails showed two unsupported promises, now blocked. The fixes after `full1` have not been tried with a real model. We wrote this market ourselves and fixed the agent against it, so expect a lower result in a market we have not seen.
-9. **The real market, so far.** Three practice runs in Sim Hours: 38 of 100 (listening only), 44 of 100 (our own questions blocked the queue) and 74 of 100 (an order the owner had not wanted to be asked about, and an unanswered question). See `FAILURES.md`. The latest fixes have been tried on our copy of that market only.
-10. **`forget` covers the memory table only.** The saved events and `calls.jsonl` still hold the original text.
+8. **Two sales weeks, and the newer one is not better.** `week2`, on the submitted version 177402935a31, ended 35 of 36 prospects rightly. `week1`, on the older version b00fb81d0bab, ended 36 of 36 (`market/results/week1.md`). Both reached 22 goals and broke no rule. One run each cannot show which code is better; we submit `week2` because it ran on the submitted code. We wrote this market ourselves and fixed the agent against it, and the owner in it is a script. The first full market scored 34 of 36 (`market/results/full1.md`).
+9. **The market we did not write is harder.** Practice runs scored 38, 44, 74, 85, 93, 98 and 100; graded runs 79, 84, 100 and 100 (`evals/simhours/runs.json`). The fourth used the same code as the third, so the result repeats in that market. Both came after we had read the debriefs of the first two runs of that same market and changed the code for their mistakes. So they show that the fixes work there, not what a new market would give: the first look at that market scored 79.
+10. **`forget` covers the memory table only.** The saved events and `calls.jsonl` still hold the original text. So do the published traces; every person in them is invented.
 11. **The Sim Hours tools were learned from one practice run.** `simhours.py` maps them by hand. A tool or a field that the final market adds is not used until somebody maps it.
 12. **Actions the owner should hear about** are noted in memory only. No message goes to the owner yet.
 13. **What a hand-over means.** Code checks its parts and the quoted words. It cannot tell whether the goal is the right one.
@@ -53,7 +60,28 @@ All of these use a pretend market and a scripted model. They test the code aroun
 20. **Pilots in Sim Hours** are delivered by that market's own service. They do not go to our Week 2 harness.
 21. **News of a harness order** comes from asking at each heartbeat. An order that is not ready after ten minutes goes to the owner, because the harness does not go on with a build that was cut off. A new run clears the harness's earlier orders, so use one market with the harness at a time.
 22. **The product we sell has its own gaps.** The Week 2 harness has been tested on Sim Hours worlds only. Its release gate is a health check; its 28 behaviour checks were run by hand and are not part of that gate. It has no rollback command, and its spend counter starts at zero after a restart.
-23. **What the owner says in free words.** Whether an order must wait, and which start weeks are full, is read from the owner's and their team's words by patterns such as "needs my approval" or "week 2 is full". Another wording can be missed.
+23. **Free words are read by patterns, and patterns read new wordings badly.** Plain orders, opt-outs, wishes for a call, the owner's approval rules and full weeks are each checked by word patterns. On 96 fresh sentences, with the answers fixed before the first try, they read 25 correctly: orders 5 of 20, opt-outs 4 of 20, calls 5 of 16, approval rules 9 of 20, full weeks 2 of 20 (`evals/wording/cases.yaml`, `evals/wording/result-words.json`). In customer mails a model reads too and can catch some misses, but not an opt-out that a pattern sees by mistake. A missed approval rule or full week mostly has no second check. A reader, a model that takes in the whole sentence and must quote it, read 93 of the same 96 correctly in its first and only run, for USD 0.0083 (`evals/wording/reader.py`, `evals/wording/result-reader.json`). Two of its three misses are approval rules, where an order would have gone out without asking. **The agents do not use it yet**, so the 25 is what counts for the submitted version. We wrote the sentences, the answers and the reader ourselves, and tried it once, with two models mixed because the free one was often busy.
 24. **The list-price exception comes from the practice market.** Its owner wrote it there. We assume that the owner of the final market sees it the same way unless one of their rules says otherwise.
 25. **Rule R7 is enforced in part.** The gate refuses the action of sharing client data, but it cannot recognise another client's data inside an ordinary mail. Agents that write to one customer never see the other prospects.
 26. **Several agents did not sell more than one.** In one run each, one agent reached the same 36 of 36 right ends with fewer tokens and in less time. The team had fewer blocked actions (2 against 8). One run each is too few to call a small difference real. The one agent used the paid model for everything, so the costs do not compare the split alone. Evidence: `market/results/team-vs-single.md`, `baseline/results/`.
+27. **A pilot that already runs can be quoted and ordered again.** In `week2` Abel's pilot was live at USD 3,500. After the price rose, the agents quoted USD 3,900 for the same pilot, Abel agreed, and the owner approved it (`traces/trace.jsonl`, lines 254, 284, 346). The order's key stopped a second order at the market, so Abel has one pilot, ordered at USD 3,500, and a mail that says USD 3,900. A person must clear that up. The gate has no rule against it yet; `week1` had a milder case.
+28. **A saved fact can be early.** Agents write "we ordered" when they propose it. If the gate then holds the order, memory is ahead of what happened until the order goes out. `memory/week-1.json` has this for Yonas, saved a day before the order went out. The pipeline and the orders table are right.
+29. **The first forecast was far off.** We expected 40% of group A to say yes, and 72% did, 18 of 25 (`RESULTS.md`; 78% in `week1`). The market is ours, so this says little about real buyers.
+30. **The lead's record is wider than its job.** It lists a note, a pause, a hand-over and a post, but the lead's answer has no place for them. Only code publishes a post.
+31. **No long sales talk.** No thread in the sales week was long enough to be cut. Keeping a promise after a cut is shown by a test only.
+32. **Two prices in one mail block the quote.** An approval covers one product at one price. A customer who asks "how much?" for both products can get no quote at all: Marta was blocked twice, then got a reminder without a price, and paused. She is the one wrong end of `week2` (`traces/trace.jsonl`, lines 417, 419, 430).
+33. **A call can be booked without a time.** Nardos's first booking had no time; the next day's booking set it (`traces/calendar_book.jsonl`). The gate does not check for a time in our own market. In Sim Hours the time must be a free slot.
+34. **We knock too often on a closed door.** While the order service in Sim Hours was down, code tried the same order 45 times in about three minutes. One key made it one order, and the score did not suffer, but a real service could block us for it. Longer and longer waits between tries would be better.
+
+## To the owner
+
+**What you can trust today.** Prices, opt-outs, approvals and repeats are held by code, not by an agent's memory. In four simulated weeks nobody
+who opted out got another mail, and two crashes repeated nothing. Every price that left was the list price of that day. But one customer,
+Abel, was quoted today's price for a pilot already running at the old one (gap 27). Watch for that yourself until the gate does.
+
+**What you cannot trust yet.** The wording of a mail. The gate catches undeclared prices and some promises, not every claim. Read the mails.
+
+**What we have not shown.** That real people buy. Every customer here is invented, no real money moved, and our prices are guesses.
+
+**What I would ask of you.** Keep approving every quote and order for the first four weeks, and read ten sent mails a week. If all are right,
+let quotes at the list price go out alone and be told afterwards. Keep discounts and orders with you.

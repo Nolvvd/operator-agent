@@ -1,0 +1,66 @@
+{
+ "read_with": "reader",
+ "right": 93,
+ "of": 96,
+ "groups": {
+  "order": {
+   "right": 20,
+   "of": 20,
+   "wrong": []
+  },
+  "stop": {
+   "right": 20,
+   "of": 20,
+   "wrong": []
+  },
+  "call": {
+   "right": 16,
+   "of": 16,
+   "wrong": []
+  },
+  "approval": {
+   "right": 18,
+   "of": 20,
+   "wrong": [
+    {
+     "text": "We no longer take on companies with fewer than 15 employees unless I agree in writing.",
+     "should_be": [
+      true,
+      false
+     ],
+     "read_as": [
+      false,
+      true
+     ]
+    },
+    {
+     "text": "The approval rule for pilots applies to companies under 10 people only.",
+     "should_be": [
+      true,
+      false
+     ],
+     "read_as": [
+      false,
+      false
+     ]
+    }
+   ]
+  },
+  "weeks": {
+   "right": 19,
+   "of": 20,
+   "wrong": [
+    {
+     "text": "We can start pilots until week 3; after that the team is on another project.",
+     "should_be": [
+      4,
+      5,
+      6
+     ],
+     "read_as": "not read"
+    }
+   ]
+  }
+ },
+ "cost_usd": 0.0083
+}

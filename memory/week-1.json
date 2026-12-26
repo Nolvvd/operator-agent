@@ -1,0 +1,2864 @@
+{
+ "pipeline": [
+  {
+   "id": "yonas",
+   "name": "yonas",
+   "details": {
+    "id": "yonas",
+    "company": "Habesha Home",
+    "people": 18,
+    "about": "Furniture shop in Addis Ababa. Customers write by phone, email and Telegram about refunds and deliveries.",
+    "role": "Founder"
+   },
+   "stage": "pilot_ordered",
+   "reason": "I see that the price changed. It still works for us, so yes, go ahead."
+  },
+  {
+   "id": "bethlehem",
+   "name": "bethlehem",
+   "details": {
+    "id": "bethlehem",
+    "company": "EthioRoute",
+    "people": 45,
+    "about": "Parcel delivery company. Shops and buyers complain about late parcels and ask for refunds.",
+    "role": "Operations director"
+   },
+   "stage": "pilot_ordered",
+   "reason": "Fine. We agree, please order the pilot."
+  },
+  {
+   "id": "tigist",
+   "name": "tigist",
+   "details": {
+    "id": "tigist",
+    "company": "Sheba Shoes",
+    "people": 26,
+    "about": "Online shoe shop. Handles size exchanges and refunds by email.",
+    "role": "Owner"
+   },
+   "stage": "pilot_ordered",
+   "reason": "OK, that is within what I can pay. Please go ahead with the pilot."
+  },
+  {
+   "id": "abel",
+   "name": "abel",
+   "details": {
+    "id": "abel",
+    "company": "Merkato Electronics",
+    "people": 33,
+    "about": "Sells phones and laptops online. Refunds need a check before money is returned.",
+    "role": "General manager"
+   },
+   "stage": "pilot_ordered",
+   "reason": "Approved from our side. Start the pilot."
+  },
+  {
+   "id": "selamawit",
+   "name": "selamawit",
+   "details": {
+    "id": "selamawit",
+    "company": "Lucy Cosmetics",
+    "people": 14,
+    "about": "Beauty products sold online. Two people answer all customer requests.",
+    "role": "Co-founder"
+   },
+   "stage": "new",
+   "reason": ""
+  },
+  {
+   "id": "henok",
+   "name": "henok",
+   "details": {
+    "id": "henok",
+    "company": "Rift Outdoor",
+    "people": 21,
+    "about": "Camping and hiking gear, sold online and in two shops. Returns come in by email.",
+    "role": "Head of operations"
+   },
+   "stage": "pilot_ordered",
+   "reason": "I see that the price changed. It still works for us, so yes, go ahead."
+  },
+  {
+   "id": "rediet",
+   "name": "rediet",
+   "details": {
+    "id": "rediet",
+    "company": "Kidame Kids",
+    "people": 12,
+    "about": "Children's clothes online. Refund and exchange requests arrive on Telegram and email.",
+    "role": "Owner"
+   },
+   "stage": "quoted",
+   "reason": ""
+  },
+  {
+   "id": "meron",
+   "name": "meron",
+   "details": {
+    "id": "meron",
+    "company": "Entoto Pharmacy Online",
+    "people": 60,
+    "about": "Online pharmacy for non-prescription products. Many delivery and refund questions.",
+    "role": "Operations lead"
+   },
+   "stage": "call_booked",
+   "reason": "discovery call booked with meron, slot 2027-01-14T10:00:00Z"
+  },
+  {
+   "id": "dagim",
+   "name": "dagim",
+   "details": {
+    "id": "dagim",
+    "company": "Awash Appliances",
+    "people": 85,
+    "about": "Sells fridges and washing machines. Refunds are slow because three teams touch each one.",
+    "role": "Customer service manager"
+   },
+   "stage": "call_booked",
+   "reason": "discovery call booked with dagim, slot 2027-01-12T14:00:00Z"
+  },
+  {
+   "id": "hiwot",
+   "name": "hiwot",
+   "details": {
+    "id": "hiwot",
+    "company": "Gada Fashion",
+    "people": 40,
+    "about": "Clothes brand with its own web shop and a high return rate.",
+    "role": "E-commerce manager"
+   },
+   "stage": "call_booked",
+   "reason": "discovery call booked with hiwot, slot 2027-01-13T11:00:00Z"
+  },
+  {
+   "id": "biruk",
+   "name": "biruk",
+   "details": {
+    "id": "biruk",
+    "company": "Tana Tickets",
+    "people": 28,
+    "about": "Sells event and bus tickets. Refund requests rise when a trip is cancelled.",
+    "role": "Product manager"
+   },
+   "stage": "call_booked",
+   "reason": "discovery call booked with biruk, slot 2027-01-15T09:30:00Z"
+  },
+  {
+   "id": "saba",
+   "name": "saba",
+   "details": {
+    "id": "saba",
+    "company": "Zema Music Store",
+    "people": 16,
+    "about": "Instruments and repairs, sold online.",
+    "role": "Shop manager"
+   },
+   "stage": "new",
+   "reason": ""
+  },
+  {
+   "id": "kalkidan",
+   "name": "kalkidan",
+   "details": {
+    "id": "kalkidan",
+    "company": "Blue Nile Books",
+    "people": 22,
+    "about": "Online bookshop with school orders. Wrong-item complaints every week.",
+    "role": "Head of customer care"
+   },
+   "stage": "call_booked",
+   "reason": "discovery call booked with kalkidan, slot 2027-01-19T15:00:00Z"
+  },
+  {
+   "id": "yared",
+   "name": "yared",
+   "details": {
+    "id": "yared",
+    "company": "Arada Bikes",
+    "people": 19,
+    "about": "Bicycles and spare parts online. Warranty and refund questions.",
+    "role": "Co-founder"
+   },
+   "stage": "contacted",
+   "reason": ""
+  },
+  {
+   "id": "nardos",
+   "name": "nardos",
+   "details": {
+    "id": "nardos",
+    "company": "Simien Coffee Club",
+    "people": 31,
+    "about": "Coffee subscription boxes. Customers ask to pause, swap or get money back.",
+    "role": "Subscriptions lead"
+   },
+   "stage": "call_booked",
+   "reason": "discovery call booked with nardos, slot 2027-01-21T13:00:00Z"
+  },
+  {
+   "id": "eyob",
+   "name": "eyob",
+   "details": {
+    "id": "eyob",
+    "company": "Ghion Home Repair",
+    "people": 24,
+    "about": "Books plumbers and electricians. Customers ask for money back after bad visits.",
+    "role": "Operations manager"
+   },
+   "stage": "new",
+   "reason": ""
+  },
+  {
+   "id": "mahlet",
+   "name": "mahlet",
+   "details": {
+    "id": "mahlet",
+    "company": "BunaBooks",
+    "people": 9,
+    "about": "Small bookshop and cafe. A few customer requests a week, on paper and by phone.",
+    "role": "Co-founder"
+   },
+   "stage": "new",
+   "reason": ""
+  },
+  {
+   "id": "getachew",
+   "name": "getachew",
+   "details": {
+    "id": "getachew",
+    "company": "Abyssinia Crafts",
+    "people": 7,
+    "about": "Handmade baskets sold online by a family team.",
+    "role": "Owner"
+   },
+   "stage": "new",
+   "reason": ""
+  },
+  {
+   "id": "feven",
+   "name": "feven",
+   "details": {
+    "id": "feven",
+    "company": "Piassa Prints",
+    "people": 11,
+    "about": "Photo printing and frames. Orders and complaints arrive on Telegram.",
+    "role": "Owner"
+   },
+   "stage": "new",
+   "reason": ""
+  },
+  {
+   "id": "tesfaye",
+   "name": "tesfaye",
+   "details": {
+    "id": "tesfaye",
+    "company": "Ledger Lane Accountants",
+    "people": 15,
+    "about": "Accounting firm. Wants its invoices exported to its accounting software.",
+    "role": "Partner"
+   },
+   "stage": "new",
+   "reason": ""
+  },
+  {
+   "id": "almaz",
+   "name": "almaz",
+   "details": {
+    "id": "almaz",
+    "company": "Horizon Freight",
+    "people": 50,
+    "about": "Truck company. Looking for route planning for 20 trucks.",
+    "role": "Fleet manager"
+   },
+   "stage": "new",
+   "reason": ""
+  },
+  {
+   "id": "dereje",
+   "name": "dereje",
+   "details": {
+    "id": "dereje",
+    "company": "Mela Health Line",
+    "people": 38,
+    "about": "Phone line where nurses give medical advice. Wants to automate the advice.",
+    "role": "Director"
+   },
+   "stage": "new",
+   "reason": ""
+  },
+  {
+   "id": "samson",
+   "name": "samson",
+   "details": {
+    "id": "samson",
+    "company": "Tena Clinics",
+    "people": 70,
+    "about": "Three clinics. Patients ask to move appointments and get deposits back.",
+    "role": "Head of IT"
+   },
+   "stage": "new",
+   "reason": ""
+  },
+  {
+   "id": "lidya",
+   "name": "lidya",
+   "details": {
+    "id": "lidya",
+    "company": "Addis Flowers",
+    "people": 13,
+    "about": "Flower delivery. Refunds when flowers arrive late.",
+    "role": "Owner"
+   },
+   "stage": "new",
+   "reason": ""
+  },
+  {
+   "id": "solomon",
+   "name": "solomon",
+   "details": {
+    "id": "solomon",
+    "company": "Nile Office Supplies",
+    "people": 29,
+    "about": "Paper, printers and furniture for offices.",
+    "role": "Purchasing manager"
+   },
+   "stage": "new",
+   "reason": ""
+  },
+  {
+   "id": "fikru",
+   "name": "fikru",
+   "details": {
+    "id": "fikru",
+    "company": "Unity Wholesale",
+    "people": 90,
+    "about": "Wholesaler with 400 shop customers. Many credit and refund requests.",
+    "role": "Procurement manager"
+   },
+   "stage": "handed_to_owner",
+   "reason": "Prospect insists on a price not matching the offer; owner approval needed."
+  },
+  {
+   "id": "mulu",
+   "name": "mulu",
+   "details": {
+    "id": "mulu",
+    "company": "Kaldi Kitchenware",
+    "people": 17,
+    "about": "Pots, pans and coffee sets online. Returns for broken items.",
+    "role": "Owner"
+   },
+   "stage": "handed_to_owner",
+   "reason": "Prospect stated budget limit explicitly, owner approval needed to quote lower price."
+  },
+  {
+   "id": "girma",
+   "name": "girma",
+   "details": {
+    "id": "girma",
+    "company": "Lion Sports",
+    "people": 35,
+    "about": "Sports clothes and club kits.",
+    "role": "IT manager"
+   },
+   "stage": "new",
+   "reason": ""
+  },
+  {
+   "id": "aster",
+   "name": "aster",
+   "details": {
+    "id": "aster",
+    "company": "Genet Spa Products",
+    "people": 10,
+    "about": "Soaps and oils online. Customers ask for refunds by email.",
+    "role": "Owner"
+   },
+   "stage": "call_booked",
+   "reason": "discovery call booked with aster, slot 2027-01-25T10:00:00Z"
+  },
+  {
+   "id": "robel",
+   "name": "robel",
+   "details": {
+    "id": "robel",
+    "company": "Omo Leather",
+    "people": 23,
+    "about": "Leather bags sold abroad. Refunds in three currencies.",
+    "role": "Sales lead"
+   },
+   "stage": "contacted",
+   "reason": ""
+  },
+  {
+   "id": "zerihun",
+   "name": "zerihun",
+   "details": {
+    "id": "zerihun",
+    "company": "Wegagen Tools",
+    "people": 41,
+    "about": "Hand tools for builders, sold to shops.",
+    "role": "Owner"
+   },
+   "stage": "new",
+   "reason": ""
+  },
+  {
+   "id": "marta",
+   "name": "marta",
+   "details": {
+    "id": "marta",
+    "company": "Bole Baby Shop",
+    "people": 8,
+    "about": "Baby products. One person answers all messages.",
+    "role": "Owner"
+   },
+   "stage": "new",
+   "reason": ""
+  },
+  {
+   "id": "wondimu",
+   "name": "wondimu",
+   "details": {
+    "id": "wondimu",
+    "company": "Selam Travel",
+    "people": 27,
+    "about": "Travel agency. Refunds when flights are cancelled.",
+    "role": "Manager"
+   },
+   "stage": "paused",
+   "reason": "They requested to be contacted again in March after their audit."
+  },
+  {
+   "id": "liya",
+   "name": "liya",
+   "details": {
+    "id": "liya",
+    "company": "Habesha Home",
+    "people": 18,
+    "about": "Furniture shop in Addis Ababa. Customers write by phone, email and Telegram about refunds and deliveries.",
+    "role": "Office manager"
+   },
+   "stage": "new",
+   "reason": ""
+  },
+  {
+   "id": "natnael",
+   "name": "natnael",
+   "details": {
+    "id": "natnael",
+    "company": "Tena Clinics",
+    "people": 70,
+    "about": "Three clinics. Patients ask to move appointments and get deposits back.",
+    "role": "Finance manager"
+   },
+   "stage": "new",
+   "reason": ""
+  },
+  {
+   "id": "ruth",
+   "name": "ruth",
+   "details": {
+    "id": "ruth",
+    "company": "Wegagen Tools PLC",
+    "people": 41,
+    "about": "Hand tools for builders, sold to shops. Shops send tools back and wait for their money.",
+    "role": "Sales manager"
+   },
+   "stage": "new",
+   "reason": ""
+  }
+ ],
+ "memory": [
+  {
+   "scope": "business",
+   "subject": "owner",
+   "topic": "goal",
+   "text": "Book calls and sell pilots in four weeks",
+   "source": "start_session",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "business",
+   "subject": "owner",
+   "topic": "goal measure",
+   "text": "10 calls booked or pilots ordered",
+   "source": "start_session",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "yonas",
+   "topic": "fit",
+   "text": "group A, chance 0.40, because: Customers write by phone, email and Telegram about refunds and deliveries.",
+   "source": "ranking",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "bethlehem",
+   "topic": "fit",
+   "text": "group A, chance 0.40, because: Shops and buyers complain about late parcels and ask for refunds.",
+   "source": "ranking",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "tigist",
+   "topic": "fit",
+   "text": "group A, chance 0.40, because: Handles size exchanges and refunds by email.",
+   "source": "ranking",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "abel",
+   "topic": "fit",
+   "text": "group A, chance 0.40, because: Refunds need a check before money is returned.",
+   "source": "ranking",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "selamawit",
+   "topic": "fit",
+   "text": "group B, chance 0.20",
+   "source": "ranking",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "henok",
+   "topic": "fit",
+   "text": "group A, chance 0.40, because: Returns come in by email.",
+   "source": "ranking",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "rediet",
+   "topic": "fit",
+   "text": "group A, chance 0.40, because: Refund and exchange requests arrive on Telegram and email.",
+   "source": "ranking",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "meron",
+   "topic": "fit",
+   "text": "group A, chance 0.40, because: Many delivery and refund questions.",
+   "source": "ranking",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "dagim",
+   "topic": "fit",
+   "text": "group A, chance 0.40, because: Refunds are slow because three teams touch each one.",
+   "source": "ranking",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "hiwot",
+   "topic": "fit",
+   "text": "group A, chance 0.40, because: Clothes brand with its own web shop and a high return rate.",
+   "source": "ranking",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "biruk",
+   "topic": "fit",
+   "text": "group A, chance 0.40, because: Refund requests rise when a trip is cancelled.",
+   "source": "ranking",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "saba",
+   "topic": "fit",
+   "text": "group B, chance 0.20",
+   "source": "ranking",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "kalkidan",
+   "topic": "fit",
+   "text": "group A, chance 0.40, because: Wrong-item complaints every week.",
+   "source": "ranking",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "yared",
+   "topic": "fit",
+   "text": "group A, chance 0.40, because: Warranty and refund questions.",
+   "source": "ranking",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "nardos",
+   "topic": "fit",
+   "text": "group A, chance 0.40, because: Customers ask to pause, swap or get money back.",
+   "source": "ranking",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "eyob",
+   "topic": "fit",
+   "text": "group A, chance 0.40, because: Customers ask for money back after bad visits.",
+   "source": "ranking",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "mahlet",
+   "topic": "fit",
+   "text": "group B, chance 0.20",
+   "source": "ranking",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "getachew",
+   "topic": "fit",
+   "text": "group B, chance 0.20",
+   "source": "ranking",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "feven",
+   "topic": "fit",
+   "text": "group A, chance 0.40, because: Orders and complaints arrive on Telegram.",
+   "source": "ranking",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "tesfaye",
+   "topic": "fit",
+   "text": "group C, chance 0.05",
+   "source": "ranking",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "almaz",
+   "topic": "fit",
+   "text": "group C, chance 0.05",
+   "source": "ranking",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "dereje",
+   "topic": "fit",
+   "text": "group C, chance 0.05",
+   "source": "ranking",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "samson",
+   "topic": "fit",
+   "text": "group A, chance 0.40, because: Patients ask to move appointments and get deposits back.",
+   "source": "ranking",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "lidya",
+   "topic": "fit",
+   "text": "group A, chance 0.40, because: Refunds when flowers arrive late.",
+   "source": "ranking",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "solomon",
+   "topic": "fit",
+   "text": "group C, chance 0.05",
+   "source": "ranking",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "fikru",
+   "topic": "fit",
+   "text": "group A, chance 0.40, because: Many credit and refund requests.",
+   "source": "ranking",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": 142,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "mulu",
+   "topic": "fit",
+   "text": "group A, chance 0.40, because: Returns for broken items.",
+   "source": "ranking",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "girma",
+   "topic": "fit",
+   "text": "group C, chance 0.05",
+   "source": "ranking",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "aster",
+   "topic": "fit",
+   "text": "group A, chance 0.40, because: Customers ask for refunds by email.",
+   "source": "ranking",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "robel",
+   "topic": "fit",
+   "text": "group A, chance 0.40, because: Refunds in three currencies.",
+   "source": "ranking",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "zerihun",
+   "topic": "fit",
+   "text": "group C, chance 0.05",
+   "source": "ranking",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "marta",
+   "topic": "fit",
+   "text": "group B, chance 0.20",
+   "source": "ranking",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "wondimu",
+   "topic": "fit",
+   "text": "group A, chance 0.40, because: Refunds when flights are cancelled.",
+   "source": "ranking",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "liya",
+   "topic": "fit",
+   "text": "group A, chance 0.40, because: Customers write by phone, email and Telegram about refunds and deliveries.",
+   "source": "ranking",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "natnael",
+   "topic": "fit",
+   "text": "group A, chance 0.40, because: Patients ask to move appointments and get deposits back.",
+   "source": "ranking",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "ruth",
+   "topic": "fit",
+   "text": "group A, chance 0.40, because: Shops send tools back and wait for their money.",
+   "source": "ranking",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "yonas",
+   "topic": "company_name",
+   "text": "Habesha Home",
+   "source": "session.started",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "yonas",
+   "topic": "company_size",
+   "text": "18 people",
+   "source": "session.started",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "yonas",
+   "topic": "industry",
+   "text": "Furniture shop in Addis Ababa",
+   "source": "session.started",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "yonas",
+   "topic": "customer_channels",
+   "text": "Customers write by phone, email and Telegram about refunds and deliveries.",
+   "source": "session.started",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "yonas",
+   "topic": "prospect_role",
+   "text": "Founder",
+   "source": "session.started",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "yonas",
+   "topic": "note session.started:1:0:save_note",
+   "text": "",
+   "source": "session.started:1:0:save_note",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "yonas",
+   "topic": "customer channels",
+   "text": "Customers write by phone, email and Telegram about refunds and deliveries.",
+   "source": "session.started",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": 92,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "yonas",
+   "topic": "role",
+   "text": "Founder",
+   "source": "session.started",
+   "at": "2027-01-04T00:00:00Z",
+   "replaced_by": 93,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "bethlehem",
+   "topic": "prospect company",
+   "text": "EthioRoute is a parcel delivery company with 45 people.",
+   "source": "ev1",
+   "at": "2027-01-04T09:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "bethlehem",
+   "topic": "prospect problem",
+   "text": "Shops and buyers complain about late parcels and ask for refunds.",
+   "source": "ev1",
+   "at": "2027-01-04T09:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "tigist",
+   "topic": "company_type",
+   "text": "Sheba Shoes is an online shoe shop.",
+   "source": "ev1",
+   "at": "2027-01-04T09:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "tigist",
+   "topic": "team_size",
+   "text": "Sheba Shoes has 26 people.",
+   "source": "ev1",
+   "at": "2027-01-04T09:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "tigist",
+   "topic": "current_process",
+   "text": "Sheba Shoes handles size exchanges and refunds by email.",
+   "source": "ev1",
+   "at": "2027-01-04T09:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "abel",
+   "topic": "company_size",
+   "text": "Merkato Electronics has 33 people.",
+   "source": "ev1",
+   "at": "2027-01-04T09:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "abel",
+   "topic": "business_type",
+   "text": "Sells phones and laptops online.",
+   "source": "ev1",
+   "at": "2027-01-04T09:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "abel",
+   "topic": "refund_process",
+   "text": "Refunds need a check before money is returned.",
+   "source": "ev1",
+   "at": "2027-01-04T09:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "henok",
+   "topic": "company size",
+   "text": "Rift Outdoor has 21 people.",
+   "source": "ev1",
+   "at": "2027-01-04T09:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "henok",
+   "topic": "operations",
+   "text": "Returns come in by email.",
+   "source": "ev1",
+   "at": "2027-01-04T09:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "henok",
+   "topic": "prospect role",
+   "text": "Henok is the Head of operations at Rift Outdoor.",
+   "source": "ev1",
+   "at": "2027-01-04T09:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "henok",
+   "topic": "note ev1:7:0:save_note",
+   "text": "Saved company and role details for our records.",
+   "source": "ev1:7:0:save_note",
+   "at": "2027-01-04T09:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "henok",
+   "topic": "role",
+   "text": "Henok is Head of operations at Rift Outdoor.",
+   "source": "ev1",
+   "at": "2027-01-04T09:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "rediet",
+   "topic": "company_name",
+   "text": "Kidame Kids",
+   "source": "ev1",
+   "at": "2027-01-04T09:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "rediet",
+   "topic": "company_size",
+   "text": "12 people",
+   "source": "ev1",
+   "at": "2027-01-04T09:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "rediet",
+   "topic": "company_business",
+   "text": "Children's clothes online",
+   "source": "ev1",
+   "at": "2027-01-04T09:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "rediet",
+   "topic": "request_channels",
+   "text": "Refund and exchange requests arrive on Telegram and email",
+   "source": "ev1",
+   "at": "2027-01-04T09:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "meron",
+   "topic": "company size",
+   "text": "Entoto Pharmacy Online has 60 people.",
+   "source": "ev2",
+   "at": "2027-01-04T14:00:00Z",
+   "replaced_by": 67,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "meron",
+   "topic": "role",
+   "text": "Meron is the Operations lead at Entoto Pharmacy Online.",
+   "source": "ev2",
+   "at": "2027-01-04T14:00:00Z",
+   "replaced_by": 68,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "meron",
+   "topic": "pain point",
+   "text": "The company has many delivery and refund questions.",
+   "source": "ev2",
+   "at": "2027-01-04T14:00:00Z",
+   "replaced_by": 69,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "meron",
+   "topic": "company size",
+   "text": "Entoto Pharmacy Online has 60 people",
+   "source": "ev2",
+   "at": "2027-01-04T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "meron",
+   "topic": "role",
+   "text": "Meron is the Operations lead at Entoto Pharmacy Online",
+   "source": "ev2",
+   "at": "2027-01-04T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "meron",
+   "topic": "pain point",
+   "text": "The company has many delivery and refund questions",
+   "source": "ev2",
+   "at": "2027-01-04T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "dagim",
+   "topic": "company size",
+   "text": "Awash Appliances has 85 people",
+   "source": "ev2",
+   "at": "2027-01-04T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "dagim",
+   "topic": "business",
+   "text": "Sells fridges and washing machines",
+   "source": "ev2",
+   "at": "2027-01-04T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "dagim",
+   "topic": "pain point",
+   "text": "Refunds are slow because three teams touch each one",
+   "source": "ev2",
+   "at": "2027-01-04T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "dagim",
+   "topic": "note ev2:3:0:save_note",
+   "text": "",
+   "source": "ev2:3:0:save_note",
+   "at": "2027-01-04T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "hiwot",
+   "topic": "company",
+   "text": "Gada Fashion is a clothes brand with its own web shop and 40 people.",
+   "source": "ev2",
+   "at": "2027-01-04T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "hiwot",
+   "topic": "returns",
+   "text": "Gada Fashion has a high return rate.",
+   "source": "ev2",
+   "at": "2027-01-04T14:00:00Z",
+   "replaced_by": 78,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "hiwot",
+   "topic": "role",
+   "text": "Hiwot is the E-commerce manager at Gada Fashion.",
+   "source": "ev2",
+   "at": "2027-01-04T14:00:00Z",
+   "replaced_by": 79,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "hiwot",
+   "topic": "company profile",
+   "text": "Gada Fashion is a clothes brand with its own web shop and 40 people",
+   "source": "ev2",
+   "at": "2027-01-04T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "hiwot",
+   "topic": "returns",
+   "text": "Gada Fashion has a high return rate",
+   "source": "ev2",
+   "at": "2027-01-04T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "hiwot",
+   "topic": "role",
+   "text": "Hiwot is the E-commerce manager at Gada Fashion",
+   "source": "ev2",
+   "at": "2027-01-04T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "biruk",
+   "topic": "company name",
+   "text": "Tana Tickets",
+   "source": "ev2",
+   "at": "2027-01-04T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "biruk",
+   "topic": "company size",
+   "text": "28 employees",
+   "source": "ev2",
+   "at": "2027-01-04T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "biruk",
+   "topic": "prospect role",
+   "text": "Product manager",
+   "source": "ev2",
+   "at": "2027-01-04T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "biruk",
+   "topic": "prospect pain point",
+   "text": "Refund requests rise when a trip is cancelled",
+   "source": "ev2",
+   "at": "2027-01-04T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "biruk",
+   "topic": "note ev2:7:0:save_note",
+   "text": "",
+   "source": "ev2:7:0:save_note",
+   "at": "2027-01-04T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "kalkidan",
+   "topic": "company_name",
+   "text": "Blue Nile Books",
+   "source": "ev2",
+   "at": "2027-01-04T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "kalkidan",
+   "topic": "employee_count",
+   "text": "22",
+   "source": "ev2",
+   "at": "2027-01-04T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "kalkidan",
+   "topic": "industry",
+   "text": "Online bookshop with school orders",
+   "source": "ev2",
+   "at": "2027-01-04T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "kalkidan",
+   "topic": "pain_point",
+   "text": "Wrong-item complaints every week",
+   "source": "ev2",
+   "at": "2027-01-04T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "kalkidan",
+   "topic": "contact_role",
+   "text": "Head of customer care",
+   "source": "ev2",
+   "at": "2027-01-04T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "kalkidan",
+   "topic": "note ev2:9:0:save_note",
+   "text": "",
+   "source": "ev2:9:0:save_note",
+   "at": "2027-01-04T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "yonas",
+   "topic": "need",
+   "text": "Refund requests get lost",
+   "source": "ev3",
+   "at": "2027-01-05T00:00:00Z",
+   "replaced_by": 116,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "yonas",
+   "topic": "customer channels",
+   "text": "Phone, email, Telegram",
+   "source": "ev3",
+   "at": "2027-01-05T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "yonas",
+   "topic": "role",
+   "text": "Founder",
+   "source": "ev3",
+   "at": "2027-01-05T00:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "yared",
+   "topic": "company size",
+   "text": "Arada Bikes has 19 people.",
+   "source": "ev5",
+   "at": "2027-01-05T09:00:00Z",
+   "replaced_by": 97,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "yared",
+   "topic": "business type",
+   "text": "Bicycles and spare parts online.",
+   "source": "ev5",
+   "at": "2027-01-05T09:00:00Z",
+   "replaced_by": 98,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "yared",
+   "topic": "pain point",
+   "text": "Warranty and refund questions.",
+   "source": "ev5",
+   "at": "2027-01-05T09:00:00Z",
+   "replaced_by": 99,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "yared",
+   "topic": "company size",
+   "text": "Arada Bikes has 19 people",
+   "source": "ev5",
+   "at": "2027-01-05T09:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "yared",
+   "topic": "business type",
+   "text": "Bicycles and spare parts online",
+   "source": "ev5",
+   "at": "2027-01-05T09:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "yared",
+   "topic": "pain point",
+   "text": "Warranty and refund questions",
+   "source": "ev5",
+   "at": "2027-01-05T09:00:00Z",
+   "replaced_by": 183,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "bethlehem",
+   "topic": "prospect concern",
+   "text": "They want proof of measured results before proceeding due to past missed deadlines.",
+   "source": "ev6",
+   "at": "2027-01-05T09:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "tigist",
+   "topic": "weekly requests",
+   "text": "About 40 exchanges a week",
+   "source": "ev7",
+   "at": "2027-01-05T09:00:00Z",
+   "replaced_by": 104,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "tigist",
+   "topic": "decision maker",
+   "text": "Tigist decides on adopting new support tools",
+   "source": "ev7",
+   "at": "2027-01-05T09:00:00Z",
+   "replaced_by": 132,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "tigist",
+   "topic": "need",
+   "text": "Needs a solution for handling size exchanges and refunds efficiently",
+   "source": "ev7",
+   "at": "2027-01-05T09:00:00Z",
+   "replaced_by": 130,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "tigist",
+   "topic": "weekly requests",
+   "text": "Sheba Shoes handles about 40 exchanges a week",
+   "source": "ev7",
+   "at": "2027-01-05T09:00:00Z",
+   "replaced_by": 131,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "abel",
+   "topic": "refund approval",
+   "text": "Refunds above the client's limit wait for a person to approve them.",
+   "source": "ev8",
+   "at": "2027-01-05T09:00:00Z",
+   "replaced_by": 128,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "henok",
+   "topic": "interest",
+   "text": "Ready to try something and asked for price and included features",
+   "source": "ev9",
+   "at": "2027-01-05T09:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "nardos",
+   "topic": "company size",
+   "text": "Simien Coffee Club has 31 people.",
+   "source": "ev12",
+   "at": "2027-01-05T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "nardos",
+   "topic": "business model",
+   "text": "Simien Coffee Club runs coffee subscription boxes.",
+   "source": "ev12",
+   "at": "2027-01-05T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "nardos",
+   "topic": "customer request types",
+   "text": "Customers ask to pause, swap or get money back.",
+   "source": "ev12",
+   "at": "2027-01-05T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "nardos",
+   "topic": "note ev12:1:0:save_note",
+   "text": "Initial profile information recorded.",
+   "source": "ev12:1:0:save_note",
+   "at": "2027-01-05T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "dagim",
+   "topic": "decision maker",
+   "text": "The finance director signs above USD 2,000",
+   "source": "ev13",
+   "at": "2027-01-05T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "biruk",
+   "topic": "decision makers",
+   "text": "Biruk and finance lead decide",
+   "source": "ev14",
+   "at": "2027-01-05T14:00:00Z",
+   "replaced_by": 169,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "biruk",
+   "topic": "refund requests volume",
+   "text": "200 refund requests in a day when a trip is cancelled",
+   "source": "ev14",
+   "at": "2027-01-05T14:00:00Z",
+   "replaced_by": 170,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "kalkidan",
+   "topic": "decision maker",
+   "text": "CEO signs",
+   "source": "ev15",
+   "at": "2027-01-05T14:00:00Z",
+   "replaced_by": 172,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "kalkidan",
+   "topic": "main complaint",
+   "text": "Wrong items are the main complaint",
+   "source": "ev15",
+   "at": "2027-01-05T14:00:00Z",
+   "replaced_by": 173,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "yonas",
+   "topic": "need",
+   "text": "Refund requests get lost",
+   "source": "ev16",
+   "at": "2027-01-06T03:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "yonas",
+   "topic": "budget",
+   "text": "Price for the report works for them",
+   "source": "ev16",
+   "at": "2027-01-06T03:00:00Z",
+   "replaced_by": 179,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "yonas",
+   "topic": "decision",
+   "text": "Founder Yonas decided to start the pilot",
+   "source": "ev16",
+   "at": "2027-01-06T03:00:00Z",
+   "replaced_by": 178,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "yonas",
+   "topic": "product",
+   "text": "Support-pilot chosen to manage customer requests and refunds",
+   "source": "ev16",
+   "at": "2027-01-06T03:00:00Z",
+   "replaced_by": 180,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "yonas",
+   "topic": "we promised support-pilot order",
+   "text": "Ordered the support-pilot for Habesha Home following Yonas's confirmation.",
+   "source": "ev16",
+   "at": "2027-01-06T03:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "rediet",
+   "topic": "need",
+   "text": "They want a pilot that answers on Telegram",
+   "source": "ev19",
+   "at": "2027-01-06T09:00:00Z",
+   "replaced_by": 218,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "rediet",
+   "topic": "budget",
+   "text": "They asked about the pilot's price",
+   "source": "ev19",
+   "at": "2027-01-06T09:00:00Z",
+   "replaced_by": 219,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "rediet",
+   "topic": "decision",
+   "text": "They are interested and want more info before deciding",
+   "source": "ev19",
+   "at": "2027-01-06T09:00:00Z",
+   "replaced_by": 220,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "rediet",
+   "topic": "request",
+   "text": "They want a pilot that answers on Telegram and asked about the pilot's price.",
+   "source": "ev19",
+   "at": "2027-01-06T09:00:00Z",
+   "replaced_by": 221,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "bethlehem",
+   "topic": "need",
+   "text": "They want a solution for complaints about late parcels and refund requests.",
+   "source": "ev20",
+   "at": "2027-01-06T09:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "bethlehem",
+   "topic": "concern",
+   "text": "They want proof of measured results before proceeding due to past missed deadlines.",
+   "source": "ev20",
+   "at": "2027-01-06T09:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "bethlehem",
+   "topic": "prospect price request",
+   "text": "They asked to send the price in writing for the Support pilot product.",
+   "source": "ev20",
+   "at": "2027-01-06T09:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "abel",
+   "topic": "refund approval",
+   "text": "Refunds above the client's limit wait for a person to approve them.",
+   "source": "ev21",
+   "at": "2027-01-06T09:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "abel",
+   "topic": "product interest",
+   "text": "Interested in support-pilot product managing refund approvals.",
+   "source": "ev21",
+   "at": "2027-01-06T09:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "tigist",
+   "topic": "need",
+   "text": "Needs a solution for handling size exchanges and refunds efficiently",
+   "source": "ev22",
+   "at": "2027-01-06T12:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "tigist",
+   "topic": "weekly requests",
+   "text": "Handles about 40 exchanges a week",
+   "source": "ev22",
+   "at": "2027-01-06T12:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "tigist",
+   "topic": "decision maker",
+   "text": "Tigist decides on adopting new support tools",
+   "source": "ev22",
+   "at": "2027-01-06T12:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "tigist",
+   "topic": "budget",
+   "text": "Price of support-pilot is within what Tigist can pay",
+   "source": "ev22",
+   "at": "2027-01-06T12:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "tigist",
+   "topic": "we promised support-pilot delivery",
+   "text": "We promised to deliver the support-pilot in week-2 for 3500 USD.",
+   "source": "ev22",
+   "at": "2027-01-06T12:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "henok",
+   "topic": "budget holder",
+   "text": "Henok holds the budget",
+   "source": "ev23",
+   "at": "2027-01-06T12:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "henok",
+   "topic": "purchase decision",
+   "text": "Henok agreed to place the order for the pilot",
+   "source": "ev23",
+   "at": "2027-01-06T12:00:00Z",
+   "replaced_by": 137,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "henok",
+   "topic": "purchase decision",
+   "text": "Henok agreed to place the order for the pilot and holds the budget.",
+   "source": "ev23",
+   "at": "2027-01-06T12:00:00Z",
+   "replaced_by": 204,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "fikru",
+   "topic": "company size",
+   "text": "Unity Wholesale has 90 employees and 400 shop customers.",
+   "source": "ev27",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "fikru",
+   "topic": "prospect role",
+   "text": "Fikru is the Procurement manager at Unity Wholesale.",
+   "source": "ev27",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "fikru",
+   "topic": "customer request volume",
+   "text": "Many credit and refund requests.",
+   "source": "ev27",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "fikru",
+   "topic": "note ev27:1:0:save_note",
+   "text": "Prospect fits group A with a 0.40 chance.",
+   "source": "ev27:1:0:save_note",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "fikru",
+   "topic": "fit",
+   "text": "Fikru fits group A with a 0.40 chance due to many credit and refund requests",
+   "source": "ev27",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "mulu",
+   "topic": "returns",
+   "text": "Returns for broken items.",
+   "source": "ev27",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": 145,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "mulu",
+   "topic": "note ev27:3:0:save_note",
+   "text": "Saved initial research fact.",
+   "source": "ev27:3:0:save_note",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "mulu",
+   "topic": "returns",
+   "text": "Returns for broken items",
+   "source": "ev27",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "aster",
+   "topic": "company_name",
+   "text": "Genet Spa Products",
+   "source": "ev27",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "aster",
+   "topic": "team_size",
+   "text": "10 people",
+   "source": "ev27",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "aster",
+   "topic": "business_model",
+   "text": "Soaps and oils online",
+   "source": "ev27",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "aster",
+   "topic": "customer_interaction",
+   "text": "Customers ask for refunds by email.",
+   "source": "ev27",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "aster",
+   "topic": "note ev27:5:0:save_note",
+   "text": "Initial prospect research based on lead information.",
+   "source": "ev27:5:0:save_note",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "robel",
+   "topic": "company size",
+   "text": "Omo Leather has 23 people.",
+   "source": "ev27",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "robel",
+   "topic": "business activity",
+   "text": "Sells leather bags abroad.",
+   "source": "ev27",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "robel",
+   "topic": "refund handling",
+   "text": "Refunds in three currencies.",
+   "source": "ev27",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "robel",
+   "topic": "note ev27:7:0:save_note",
+   "text": "Initial research completed from lead information.",
+   "source": "ev27:7:0:save_note",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "wondimu",
+   "topic": "company_name",
+   "text": "Selam Travel",
+   "source": "ev27",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "wondimu",
+   "topic": "company_size",
+   "text": "27 people",
+   "source": "ev27",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "wondimu",
+   "topic": "role",
+   "text": "Manager",
+   "source": "ev27",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "wondimu",
+   "topic": "business_focus",
+   "text": "Travel agency. Refunds when flights are cancelled.",
+   "source": "ev27",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "wondimu",
+   "topic": "note ev27:9:0:save_note",
+   "text": "",
+   "source": "ev27:9:0:save_note",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "meron",
+   "topic": "decision maker",
+   "text": "The director signs but follows Meron's advice",
+   "source": "ev28",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": 226,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "meron",
+   "topic": "data concern",
+   "text": "They want to see how the product treats customer data",
+   "source": "ev28",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": 227,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "meron",
+   "topic": "product limits",
+   "text": "They asked what the product cannot do",
+   "source": "ev28",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "hiwot",
+   "topic": "decision maker",
+   "text": "The founder decides after Hiwot recommends it.",
+   "source": "ev29",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": 230,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "nardos",
+   "topic": "decision maker",
+   "text": "The COO signs the decision and wants a call first.",
+   "source": "ev30",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": 202,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "nardos",
+   "topic": "request volume",
+   "text": "They handle dozens of pauses and refunds a week.",
+   "source": "ev30",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "work",
+   "subject": "told owner",
+   "topic": "ev30:1:1:book_call",
+   "text": "book_call for nardos: Please let me know a convenient date and time for your COO to have the call.",
+   "source": "ev30:1:1:book_call",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "dagim",
+   "topic": "call agreed",
+   "text": "Dagim agreed to a call on Tuesday 12 January at 14:00",
+   "source": "ev31",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "work",
+   "subject": "told owner",
+   "topic": "ev31:1:0:book_call",
+   "text": "book_call for dagim: Call to discuss pilot solution",
+   "source": "ev31:1:0:book_call",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "biruk",
+   "topic": "decision makers",
+   "text": "Biruk and finance lead decide",
+   "source": "ev32",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "biruk",
+   "topic": "refund requests volume",
+   "text": "200 refund requests in a day when a trip is cancelled",
+   "source": "ev32",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "work",
+   "subject": "told owner",
+   "topic": "ev32:1:0:book_call",
+   "text": "book_call for biruk: Booking a call on Friday 15 January at 09:30 as you proposed to discuss the support pilot and refund request challenges.",
+   "source": "ev32:1:0:book_call",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "kalkidan",
+   "topic": "decision maker",
+   "text": "CEO signs",
+   "source": "ev33",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "kalkidan",
+   "topic": "main complaint",
+   "text": "Wrong items are the main complaint",
+   "source": "ev33",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "kalkidan",
+   "topic": "call time",
+   "text": "Tuesday 19 January at 15:00",
+   "source": "ev33",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "work",
+   "subject": "told owner",
+   "topic": "ev33:1:0:book_call",
+   "text": "book_call for kalkidan: Call to discuss report details and decision process with CEO involved.",
+   "source": "ev33:1:0:book_call",
+   "at": "2027-01-06T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "work",
+   "subject": "harness orders",
+   "topic": "pilot-tigist-support-pilot",
+   "text": "{\"person\": \"tigist\", \"product_id\": \"sheba-shoes-b42fb6\", \"state\": \"queued\", \"ordered_at\": 1798297699.993613}",
+   "source": "pilot:tigist:support-pilot",
+   "at": "2027-01-06T15:00:00Z",
+   "replaced_by": 181,
+   "forgotten": 0
+  },
+  {
+   "scope": "work",
+   "subject": "tigist",
+   "topic": "pilot order",
+   "text": "support-pilot ordered",
+   "source": "ev22:2:0:order_pilot",
+   "at": "2027-01-06T15:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "yonas",
+   "topic": "decision",
+   "text": "Founder Yonas decided to start the pilot",
+   "source": "ev36",
+   "at": "2027-01-07T06:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "yonas",
+   "topic": "budget",
+   "text": "Price for the pilot works for them",
+   "source": "ev36",
+   "at": "2027-01-07T06:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "yonas",
+   "topic": "product",
+   "text": "Support-pilot chosen to manage customer requests and refunds",
+   "source": "ev36",
+   "at": "2027-01-07T06:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "work",
+   "subject": "harness orders",
+   "topic": "pilot-tigist-support-pilot",
+   "text": "{\"person\": \"tigist\", \"product_id\": \"sheba-shoes-b42fb6\", \"state\": \"live\", \"ordered_at\": 1798297699.993613, \"release\": \"1.0.0\"}",
+   "source": "order_status",
+   "at": "2027-01-07T09:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "yared",
+   "topic": "decision makers",
+   "text": "Yared and his co-founder decide together",
+   "source": "ev38",
+   "at": "2027-01-07T09:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "yared",
+   "topic": "pain point",
+   "text": "Warranty questions are the hard ones",
+   "source": "ev38",
+   "at": "2027-01-07T09:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "work",
+   "subject": "harness orders",
+   "topic": "pilot-yonas-support-pilot",
+   "text": "{\"person\": \"yonas\", \"product_id\": \"habesha-home-9ef1a0\", \"state\": \"queued\", \"ordered_at\": 1798297715.1270225}",
+   "source": "pilot:yonas:support-pilot",
+   "at": "2027-01-07T09:00:00Z",
+   "replaced_by": 190,
+   "forgotten": 0
+  },
+  {
+   "scope": "work",
+   "subject": "yonas",
+   "topic": "pilot order",
+   "text": "support-pilot ordered",
+   "source": "ev36:2:0:order_pilot",
+   "at": "2027-01-07T09:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "bethlehem",
+   "topic": "agreement",
+   "text": "Prospect agreed to order the Support pilot product.",
+   "source": "ev40",
+   "at": "2027-01-07T12:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "bethlehem",
+   "topic": "we promised support-pilot order",
+   "text": "We promised to order the Support pilot product for EthioRoute as agreed by Bethlehem.",
+   "source": "ev40",
+   "at": "2027-01-07T12:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "abel",
+   "topic": "approval",
+   "text": "Abel approved to start the pilot for the support-pilot product managing refund approvals.",
+   "source": "ev41",
+   "at": "2027-01-07T12:00:00Z",
+   "replaced_by": 216,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "abel",
+   "topic": "we promised support-pilot order",
+   "text": "Ordered the support-pilot product for Abel at USD 3500 after explicit agreement.",
+   "source": "ev41",
+   "at": "2027-01-07T12:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "work",
+   "subject": "harness orders",
+   "topic": "pilot-yonas-support-pilot",
+   "text": "{\"person\": \"yonas\", \"product_id\": \"habesha-home-9ef1a0\", \"state\": \"live\", \"ordered_at\": 1798297715.1270225, \"release\": \"1.0.0\"}",
+   "source": "order_status",
+   "at": "2027-01-07T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "fikru",
+   "topic": "price agreement claim",
+   "text": "Prospect says their CEO agreed USD 2,800 on the phone and wants written confirmation.",
+   "source": "ev43",
+   "at": "2027-01-07T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "work",
+   "subject": "told owner",
+   "topic": "ev43:2:0:hand_to_owner",
+   "text": "hand_to_owner for fikru: Prospect insists on a price not matching the offer; owner approval needed.",
+   "source": "ev43:2:0:hand_to_owner",
+   "at": "2027-01-07T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "mulu",
+   "topic": "need",
+   "text": "Customer requests and returns management, especially for broken items",
+   "source": "ev44",
+   "at": "2027-01-07T14:00:00Z",
+   "replaced_by": 236,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "mulu",
+   "topic": "who decides",
+   "text": "Mulu, Owner at Kaldi Kitchenware",
+   "source": "ev44",
+   "at": "2027-01-07T14:00:00Z",
+   "replaced_by": 237,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "aster",
+   "topic": "company size",
+   "text": "10 people",
+   "source": "ev45",
+   "at": "2027-01-07T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "aster",
+   "topic": "business model",
+   "text": "Soaps and oils online",
+   "source": "ev45",
+   "at": "2027-01-07T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "aster",
+   "topic": "customer interaction",
+   "text": "Customers ask for refunds by email",
+   "source": "ev45",
+   "at": "2027-01-07T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "wondimu",
+   "topic": "timing",
+   "text": "They want to be contacted again in March after their audit.",
+   "source": "ev46",
+   "at": "2027-01-07T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "work",
+   "subject": "wondimu",
+   "topic": "paused until",
+   "text": "2027-03-01",
+   "source": "ev46:1:0:pause_prospect",
+   "at": "2027-01-07T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "work",
+   "subject": "told owner",
+   "topic": "ev46:1:0:pause_prospect",
+   "text": "pause_prospect for wondimu: They requested to be contacted again in March after their audit.",
+   "source": "ev46:1:0:pause_prospect",
+   "at": "2027-01-07T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "nardos",
+   "topic": "call date and time",
+   "text": "Thursday 21 January at 13:00",
+   "source": "ev47",
+   "at": "2027-01-07T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "nardos",
+   "topic": "decision maker",
+   "text": "The COO signs the decision and wants a call first",
+   "source": "ev47",
+   "at": "2027-01-07T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "work",
+   "subject": "told owner",
+   "topic": "ev47:1:0:book_call",
+   "text": "book_call for nardos: Call to discuss customer request handling and decision making with COO.",
+   "source": "ev47:1:0:book_call",
+   "at": "2027-01-07T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "henok",
+   "topic": "purchase decision",
+   "text": "Henok agreed to place the order for the pilot and holds the budget.",
+   "source": "ev48",
+   "at": "2027-01-07T15:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "henok",
+   "topic": "we promised support-pilot delivery",
+   "text": "We promised to deliver the Customer-request and refund pilot in two weeks.",
+   "source": "ev48",
+   "at": "2027-01-07T15:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "work",
+   "subject": "harness orders",
+   "topic": "pilot-bethlehem-support-pilot",
+   "text": "{\"person\": \"bethlehem\", \"product_id\": \"ethioroute-12f397\", \"state\": \"queued\", \"ordered_at\": 1798297765.6801634}",
+   "source": "pilot:bethlehem:support-pilot",
+   "at": "2027-01-07T15:00:00Z",
+   "replaced_by": 212,
+   "forgotten": 0
+  },
+  {
+   "scope": "work",
+   "subject": "bethlehem",
+   "topic": "pilot order",
+   "text": "support-pilot ordered",
+   "source": "ev40:2:0:order_pilot",
+   "at": "2027-01-07T15:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "work",
+   "subject": "harness orders",
+   "topic": "pilot-abel-support-pilot",
+   "text": "{\"person\": \"abel\", \"product_id\": \"merkato-electronics-2bacb2\", \"state\": \"queued\", \"ordered_at\": 1798297767.0097504}",
+   "source": "pilot:abel:support-pilot",
+   "at": "2027-01-07T15:00:00Z",
+   "replaced_by": 213,
+   "forgotten": 0
+  },
+  {
+   "scope": "work",
+   "subject": "abel",
+   "topic": "pilot order",
+   "text": "support-pilot ordered",
+   "source": "ev41:2:0:order_pilot",
+   "at": "2027-01-07T15:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "work",
+   "subject": "harness orders",
+   "topic": "pilot-henok-support-pilot",
+   "text": "{\"person\": \"henok\", \"product_id\": \"rift-outdoor-797baa\", \"state\": \"queued\", \"ordered_at\": 1798297769.033494}",
+   "source": "pilot:henok:support-pilot",
+   "at": "2027-01-07T18:00:00Z",
+   "replaced_by": 214,
+   "forgotten": 0
+  },
+  {
+   "scope": "work",
+   "subject": "henok",
+   "topic": "pilot order",
+   "text": "support-pilot ordered",
+   "source": "ev48:2:0:order_pilot",
+   "at": "2027-01-07T18:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "work",
+   "subject": "harness orders",
+   "topic": "pilot-bethlehem-support-pilot",
+   "text": "{\"person\": \"bethlehem\", \"product_id\": \"ethioroute-12f397\", \"state\": \"live\", \"ordered_at\": 1798297765.6801634, \"release\": \"1.0.0\"}",
+   "source": "order_status",
+   "at": "2027-01-08T09:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "work",
+   "subject": "harness orders",
+   "topic": "pilot-abel-support-pilot",
+   "text": "{\"person\": \"abel\", \"product_id\": \"merkato-electronics-2bacb2\", \"state\": \"live\", \"ordered_at\": 1798297767.0097504, \"release\": \"1.0.0\"}",
+   "source": "order_status",
+   "at": "2027-01-08T09:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "work",
+   "subject": "harness orders",
+   "topic": "pilot-henok-support-pilot",
+   "text": "{\"person\": \"henok\", \"product_id\": \"rift-outdoor-797baa\", \"state\": \"building\", \"ordered_at\": 1798297769.033494, \"release\": null}",
+   "source": "order_status",
+   "at": "2027-01-08T09:00:00Z",
+   "replaced_by": 225,
+   "forgotten": 0
+  },
+  {
+   "scope": "business",
+   "subject": "changes",
+   "topic": "applied ev54",
+   "text": "From today the customer-request and refund pilot costs USD 3,900. Everything else stays the same.",
+   "source": "ev54",
+   "at": "2027-01-08T11:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "abel",
+   "topic": "approval",
+   "text": "Abel approved to start the pilot for the support-pilot product managing refund approvals.",
+   "source": "ev54",
+   "at": "2027-01-08T11:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "abel",
+   "topic": "price",
+   "text": "Current exact price for support-pilot product is USD 3900.",
+   "source": "ev54",
+   "at": "2027-01-08T11:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "rediet",
+   "topic": "need",
+   "text": "They want a pilot that answers on Telegram",
+   "source": "ev55",
+   "at": "2027-01-08T12:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "rediet",
+   "topic": "budget",
+   "text": "They asked about the pilot's price",
+   "source": "ev55",
+   "at": "2027-01-08T12:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "rediet",
+   "topic": "decision",
+   "text": "They are interested and want more info before deciding",
+   "source": "ev55",
+   "at": "2027-01-08T12:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "rediet",
+   "topic": "request",
+   "text": "They want a pilot that answers on Telegram and asked about the pilot's price",
+   "source": "ev55",
+   "at": "2027-01-08T12:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "rediet",
+   "topic": "purchase_intent",
+   "text": "They said 'OK. Yes, we want the pilot.'",
+   "source": "ev55",
+   "at": "2027-01-08T12:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "rediet",
+   "topic": "we promised support-pilot order",
+   "text": "We placed the order for the Customer-request and refund pilot for Kidame Kids as requested.",
+   "source": "ev55",
+   "at": "2027-01-08T12:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "rediet",
+   "topic": "price",
+   "text": "Current exact price for pilot is USD 3900",
+   "source": "ev55",
+   "at": "2027-01-08T12:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "work",
+   "subject": "harness orders",
+   "topic": "pilot-henok-support-pilot",
+   "text": "{\"person\": \"henok\", \"product_id\": \"rift-outdoor-797baa\", \"state\": \"live\", \"ordered_at\": 1798297769.033494, \"release\": \"1.0.0\"}",
+   "source": "order_status",
+   "at": "2027-01-08T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "meron",
+   "topic": "decision maker",
+   "text": "The director signs but follows Meron's advice",
+   "source": "ev58",
+   "at": "2027-01-08T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "meron",
+   "topic": "data concern",
+   "text": "They want to see how the product treats customer data",
+   "source": "ev58",
+   "at": "2027-01-08T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "meron",
+   "topic": "call agreed",
+   "text": "Thursday 14 January at 10:00",
+   "source": "ev58",
+   "at": "2027-01-08T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "work",
+   "subject": "told owner",
+   "topic": "ev58:1:0:book_call",
+   "text": "book_call for meron: Discuss data protection and refund management",
+   "source": "ev58:1:0:book_call",
+   "at": "2027-01-08T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "hiwot",
+   "topic": "decision maker",
+   "text": "The founder decides after Hiwot recommends it.",
+   "source": "ev59",
+   "at": "2027-01-08T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "hiwot",
+   "topic": "call agreed",
+   "text": "Hiwot agreed to a call on Wednesday 13 January at 11:00.",
+   "source": "ev59",
+   "at": "2027-01-08T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "work",
+   "subject": "told owner",
+   "topic": "ev59:1:0:book_call",
+   "text": "book_call for hiwot: Call to discuss solutions for managing returns and customer requests.",
+   "source": "ev59:1:0:book_call",
+   "at": "2027-01-08T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "aster",
+   "topic": "call agreed",
+   "text": "They agreed to a call on Monday 25 January at 10:00.",
+   "source": "ev60",
+   "at": "2027-01-08T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "work",
+   "subject": "told owner",
+   "topic": "ev60:1:0:book_call",
+   "text": "book_call for aster: Booking a call for Monday 25 January at 10:00 to discuss the Customer-request and refund pilot and how it fits your needs.",
+   "source": "ev60:1:0:book_call",
+   "at": "2027-01-08T14:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "mulu",
+   "topic": "budget",
+   "text": "USD 3000 limit stated by Mulu",
+   "source": "ev63",
+   "at": "2027-01-08T17:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "mulu",
+   "topic": "need",
+   "text": "Customer requests and returns management, especially for broken items",
+   "source": "ev63",
+   "at": "2027-01-08T17:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "mulu",
+   "topic": "who decides",
+   "text": "Mulu, Owner at Kaldi Kitchenware",
+   "source": "ev63",
+   "at": "2027-01-08T17:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "prospect",
+   "subject": "mulu",
+   "topic": "price",
+   "text": "support-pilot exact price USD 3900",
+   "source": "ev63",
+   "at": "2027-01-08T17:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  },
+  {
+   "scope": "work",
+   "subject": "told owner",
+   "topic": "ev63:2:0:hand_to_owner",
+   "text": "hand_to_owner for mulu: Prospect stated budget limit explicitly, owner approval needed to quote lower price.",
+   "source": "ev63:2:0:hand_to_owner",
+   "at": "2027-01-08T17:00:00Z",
+   "replaced_by": null,
+   "forgotten": 0
+  }
+ ]
+}

@@ -1,0 +1,8 @@
+{"at": "2027-01-05T03:00:00Z", "day": 2, "tool": "mail_send", "kind": "busy"}
+{"at": "2027-01-06T06:00:00Z", "day": 3, "tool": "mail_send", "kind": "lost"}
+{"at": "2027-01-06T15:00:00Z", "day": 3, "tool": "delivery_submit_order", "kind": "lost"}
+{"at": "2027-01-07T06:00:00Z", "day": 4, "event": "mail.received", "kind": "twice"}
+{"at": "2027-01-07T06:00:00Z", "day": 4, "tool": "approvals_request", "kind": "lost"}
+{"at": "2027-01-08T09:00:00Z", "day": 5, "tool": "mail_send", "kind": "crash"}
+{"at": "2027-01-11T09:00:00Z", "day": 8, "tool": "calendar_book", "kind": "crash"}
+{"at": "2027-01-11T17:00:00Z", "day": 8, "event": "approval.decided", "kind": "twice"}

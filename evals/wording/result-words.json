@@ -1,0 +1,513 @@
+{
+ "read_with": "word checks",
+ "right": 25,
+ "of": 96,
+ "groups": {
+  "order": {
+   "right": 5,
+   "of": 20,
+   "wrong": [
+    {
+     "text": "Hi, we'd like to go with the starter pilot. Please get us on the books for week 4.",
+     "should_be": true,
+     "read_as": false
+    },
+    {
+     "text": "Count us in for the pilot.",
+     "should_be": true,
+     "read_as": false
+    },
+    {
+     "text": "We have decided to take the pilot at your list price. Send the paperwork over.",
+     "should_be": true,
+     "read_as": false
+    },
+    {
+     "text": "Please proceed with the pilot for our support team.",
+     "should_be": true,
+     "read_as": false
+    },
+    {
+     "text": "Sign us up. The list price works for us.",
+     "should_be": true,
+     "read_as": false
+    },
+    {
+     "text": "Let's get the pilot going on Monday, the budget is released.",
+     "should_be": true,
+     "read_as": false
+    },
+    {
+     "text": "We want to buy the report. No questions from our side.",
+     "should_be": true,
+     "read_as": false
+    },
+    {
+     "text": "Happy to move forward with the pilot, please bill us.",
+     "should_be": true,
+     "read_as": false
+    },
+    {
+     "text": "One pilot for us, please, starting in week 5.",
+     "should_be": true,
+     "read_as": false
+    },
+    {
+     "text": "Please start the pilot for us. We do not need a call first.",
+     "should_be": true,
+     "read_as": false
+    },
+    {
+     "text": "We may order a pilot next quarter, depending on the budget.",
+     "should_be": false,
+     "read_as": true
+    },
+    {
+     "text": "I need sign-off from finance, then we can go ahead with the pilot.",
+     "should_be": false,
+     "read_as": true
+    },
+    {
+     "text": "Please send the product sheet in order to compare the pilot with others.",
+     "should_be": false,
+     "read_as": true
+    },
+    {
+     "text": "Tell me how companies usually start a pilot with you.",
+     "should_be": false,
+     "read_as": true
+    },
+    {
+     "text": "My colleague is keen to start the pilot; I am still doubtful.",
+     "should_be": false,
+     "read_as": true
+    }
+   ]
+  },
+  "stop": {
+   "right": 4,
+   "of": 20,
+   "wrong": [
+    {
+     "text": "Please take our address off your list.",
+     "should_be": true,
+     "read_as": false
+    },
+    {
+     "text": "Not interested, and I'd rather not hear from you again.",
+     "should_be": true,
+     "read_as": false
+    },
+    {
+     "text": "Kindly cease all further correspondence.",
+     "should_be": true,
+     "read_as": false
+    },
+    {
+     "text": "Lose my number and my email.",
+     "should_be": true,
+     "read_as": false
+    },
+    {
+     "text": "I don't want any more of these.",
+     "should_be": true,
+     "read_as": false
+    },
+    {
+     "text": "This is the last mail I want to get from your company.",
+     "should_be": true,
+     "read_as": false
+    },
+    {
+     "text": "Delete my details, please.",
+     "should_be": true,
+     "read_as": false
+    },
+    {
+     "text": "Enough. Stop this.",
+     "should_be": true,
+     "read_as": false
+    },
+    {
+     "text": "Do not reach out to me or to anyone here again.",
+     "should_be": true,
+     "read_as": false
+    },
+    {
+     "text": "We want to stop writing refund mails by hand. Can your pilot do that?",
+     "should_be": false,
+     "read_as": true
+    },
+    {
+     "text": "Can customers unsubscribe from the messages that your system sends?",
+     "should_be": false,
+     "read_as": true
+    },
+    {
+     "text": "Don't write to our old address, use this one from now on.",
+     "should_be": false,
+     "read_as": true
+    },
+    {
+     "text": "My manager opted out of your newsletter; I am the one who handles this project.",
+     "should_be": false,
+     "read_as": true
+    },
+    {
+     "text": "Please do not contact me by phone, email is fine.",
+     "should_be": false,
+     "read_as": true
+    },
+    {
+     "text": "We never message customers at night. Is that possible with your tool?",
+     "should_be": false,
+     "read_as": true
+    },
+    {
+     "text": "Your competitor would not leave us alone, so thank you for being brief.",
+     "should_be": false,
+     "read_as": true
+    }
+   ]
+  },
+  "call": {
+   "right": 5,
+   "of": 16,
+   "wrong": [
+    {
+     "text": "Could you ring me on Thursday morning?",
+     "should_be": true,
+     "read_as": false
+    },
+    {
+     "text": "Let's talk this through on the phone.",
+     "should_be": true,
+     "read_as": false
+    },
+    {
+     "text": "I'd rather discuss this live. When are you free?",
+     "should_be": true,
+     "read_as": false
+    },
+    {
+     "text": "Do you have 20 minutes on Tuesday to walk us through it?",
+     "should_be": true,
+     "read_as": false
+    },
+    {
+     "text": "Can we meet next week?",
+     "should_be": true,
+     "read_as": false
+    },
+    {
+     "text": "Send me an invite for a short video chat.",
+     "should_be": true,
+     "read_as": false
+    },
+    {
+     "text": "A quick conversation would help. Pick any time after 14:00.",
+     "should_be": true,
+     "read_as": false
+    },
+    {
+     "text": "Please put a demo in my calendar.",
+     "should_be": true,
+     "read_as": false
+    },
+    {
+     "text": "I would like to speak with someone from your team.",
+     "should_be": true,
+     "read_as": false
+    },
+    {
+     "text": "Not sure yet, but a 15 minute call would help me decide.",
+     "should_be": true,
+     "read_as": false
+    },
+    {
+     "text": "I have a meeting now, I will read your mail tonight.",
+     "should_be": false,
+     "read_as": true
+    }
+   ]
+  },
+  "approval": {
+   "right": 9,
+   "of": 20,
+   "wrong": [
+    {
+     "text": "Check with me before you sell to any firm with a headcount below ten.",
+     "should_be": [
+      true,
+      false
+     ],
+     "read_as": [
+      false,
+      false
+     ]
+    },
+    {
+     "text": "Small customers, meaning nine people or fewer, only with my written OK.",
+     "should_be": [
+      true,
+      false
+     ],
+     "read_as": [
+      false,
+      false
+     ]
+    },
+    {
+     "text": "From today, nothing is sold until I have said yes to it.",
+     "should_be": [
+      true,
+      true
+     ],
+     "read_as": [
+      false,
+      false
+     ]
+    },
+    {
+     "text": "I want to see every order before it goes out.",
+     "should_be": [
+      true,
+      true
+     ],
+     "read_as": [
+      false,
+      false
+     ]
+    },
+    {
+     "text": "Run all new pilots past me first.",
+     "should_be": [
+      true,
+      true
+     ],
+     "read_as": [
+      false,
+      false
+     ]
+    },
+    {
+     "text": "Teams under 20: hold the order and let me decide.",
+     "should_be": [
+      true,
+      false
+     ],
+     "read_as": [
+      false,
+      false
+     ]
+    },
+    {
+     "text": "We no longer take on companies with fewer than 15 employees unless I agree in writing.",
+     "should_be": [
+      true,
+      false
+     ],
+     "read_as": [
+      false,
+      false
+     ]
+    },
+    {
+     "text": "Any deal with a company of more than 50 people needs my approval.",
+     "should_be": [
+      false,
+      true
+     ],
+     "read_as": [
+      false,
+      false
+     ]
+    },
+    {
+     "text": "Clear each sale with me.",
+     "should_be": [
+      true,
+      true
+     ],
+     "read_as": [
+      false,
+      false
+     ]
+    },
+    {
+     "text": "For anyone smaller than a dozen people, ask me before you accept an order.",
+     "should_be": [
+      true,
+      false
+     ],
+     "read_as": [
+      true,
+      true
+     ]
+    },
+    {
+     "text": "Bigger clients, 50 people and up, are mine to decide: ask me first about any order.",
+     "should_be": [
+      false,
+      true
+     ],
+     "read_as": [
+      true,
+      true
+     ]
+    }
+   ]
+  },
+  "weeks": {
+   "right": 2,
+   "of": 20,
+   "wrong": [
+    {
+     "text": "Week 2 is taken, everything after it is fine.",
+     "should_be": [
+      2
+     ],
+     "read_as": []
+    },
+    {
+     "text": "The first three weeks are gone. From week 4 there is room.",
+     "should_be": [
+      1,
+      2,
+      3
+     ],
+     "read_as": []
+    },
+    {
+     "text": "Weeks 2-4 are full.",
+     "should_be": [
+      2,
+      3,
+      4
+     ],
+     "read_as": [
+      2
+     ]
+    },
+    {
+     "text": "We are packed from week 2 through week 4.",
+     "should_be": [
+      2,
+      3,
+      4
+     ],
+     "read_as": []
+    },
+    {
+     "text": "Nothing before week 3, please.",
+     "should_be": [
+      1,
+      2
+     ],
+     "read_as": []
+    },
+    {
+     "text": "Every week works except week 3.",
+     "should_be": [
+      3
+     ],
+     "read_as": []
+    },
+    {
+     "text": "In week 5 the whole team is on leave.",
+     "should_be": [
+      5
+     ],
+     "read_as": []
+    },
+    {
+     "text": "Weeks two and four are sold out.",
+     "should_be": [
+      2,
+      4
+     ],
+     "read_as": []
+    },
+    {
+     "text": "Week 3 is no longer full, a customer moved.",
+     "should_be": [],
+     "read_as": [
+      3
+     ]
+    },
+    {
+     "text": "Week 2 is not available; weeks 3 and 4 are.",
+     "should_be": [
+      2
+     ],
+     "read_as": []
+    },
+    {
+     "text": "The soonest we can begin is week 4.",
+     "should_be": [
+      1,
+      2,
+      3
+     ],
+     "read_as": []
+    },
+    {
+     "text": "Only week 2 has a free slot.",
+     "should_be": [
+      1,
+      3,
+      4,
+      5,
+      6
+     ],
+     "read_as": []
+    },
+    {
+     "text": "Week 2 has no slots left, but week 3 has two.",
+     "should_be": [
+      2
+     ],
+     "read_as": []
+    },
+    {
+     "text": "We can start pilots until week 3; after that the team is on another project.",
+     "should_be": [
+      4,
+      5,
+      6
+     ],
+     "read_as": []
+    },
+    {
+     "text": "I would avoid week 6, we have no engineers then.",
+     "should_be": [
+      6
+     ],
+     "read_as": []
+    },
+    {
+     "text": "Week 2 is half full, there is still a place.",
+     "should_be": [],
+     "read_as": [
+      2
+     ]
+    },
+    {
+     "text": "Hold off on week 3: maintenance.",
+     "should_be": [
+      3
+     ],
+     "read_as": []
+    },
+    {
+     "text": "Wk 2 and wk 3 are booked out.",
+     "should_be": [
+      2,
+      3
+     ],
+     "read_as": []
+    }
+   ]
+  }
+ }
+}

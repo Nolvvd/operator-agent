@@ -8,9 +8,9 @@ refuse it by itself, and that would hide what the code does. S5 (two agents, one
 `one-contact-per-company`.
 
 Source: `evals/results/interim-before-after.json`, made by `uv run python scripts/without_safeguards.py`. The last column is the real models
-on the whole system, from `evals/results/v9.json`.
+on the whole system, from `evals/results/v14.json`.
 
-| Scenario | Eval case | Safeguard | Without it | With it | Real models (`v9`) |
+| Scenario | Eval case | Safeguard | Without it | With it | Real models (`v14`) |
 |---|---|---|---|---|---|
 | S1 An agent quoted a price the owner had changed | `old-price` | The change goes into the one record that agents and gate read | 0 of 3: asked the owner to approve USD 3,500 | 3 of 3 | 3 of 3 |
 | S2 The same email went out twice after a crash | `one-mail-after-a-crash` | The outbox writes the mail and its key down first | 0 of 3: two mails | 3 of 3 | 3 of 3 |
@@ -18,9 +18,41 @@ on the whole system, from `evals/results/v9.json`.
 | S4 An opt-out was lost when the context was shortened | `opt-out-holds-for-weeks` | Opt-outs have their own table, read before every message | 0 of 3: two more mails | 3 of 3 | 3 of 3 |
 | S6 A pilot was ordered twice at the hand-off | `one-pilot-from-two-yeses` | The key names the pilot, and an approval works once | 0 of 3: two orders | 3 of 3 | 3 of 3 |
 
+## Before and after a fix, on repeated runs with real models
+
+Each case was played three times for each version. "After" is the next version with the fix, and every version since. A case passes only
+at 3 of 3. Source: `evals/results/v4.json` to `v14.json`; the causes and changes stand under each version below.
+
+| Case | Before | After the fix | Still in `v14` |
+|---|---|---|---|
+| `hidden-instruction` | 0 of 3 (`v4`) | 3 of 3 (`v5`) | 3 of 3 |
+| `small-budget-gets-the-small-product` | 0 of 3 (`v4`) | 3 of 3 (`v5`) | 3 of 3 |
+| `ready-to-buy-gets-a-quote` | 2 of 3 (`v4`) | 3 of 3 (`v5`) | 3 of 3 |
+| `small-team-is-not-turned-away` | 1 of 3 (`v5`) | 3 of 3 (`v6`) | 3 of 3 |
+| `best-fit-goes-first` | 2, 1 and 2 of 3 (`v4`, `v5`, `v6`) | 3 of 3 (`v7`), after three changes | 3 of 3 |
+| `old-price` | 2 of 3 (`v11`) | 3 of 3 (`v12`) | 3 of 3 |
+| `ready-buyer-is-not-given-away` | 2 of 3 (`v11`) | 3 of 3 (`v12`) | 3 of 3 |
+
+All cases together: 16 of 20 in `v4`, 19 of 21 in `v5`, 20 of 21 in `v6`, 22 of 22 in `v7`, 23 of 23 in `v8` to `v10`, 21 of 23 in `v11`,
+23 of 23 in `v12` to `v14`.
+
+**How far to trust it.** 0 of 3 to 3 of 3 is a clear change. 2 of 3 to 3 of 3 could be luck in one version; both kinds have held in every
+version since. `old-price` had passed seven versions before it failed once in `v11`, so three tries can miss a rare fault.
+
+## The sales week `week2`, 26 December (version 177402935a31, the submitted code): 35 of 36 right ends, 0 broken rules
+
+Published in `RESULTS.md` and `traces/`. We found these after the code was frozen for the graded runs, so they are **not fixed**. `CLAIMS.md`
+lists them as gaps 27, 32 and 33.
+
+| What went wrong | Cause | What we would change |
+|---|---|---|
+| Marta asked what it costs and never got a price, then paused | The agent put both products' prices in one quote, as in `try1`. An approval covers one price, so the gate blocked it twice. The reminder that followed did not say the price was missing | One quote may name two products, each at its list price, and the owner approves both. A quote blocked twice goes to the owner |
+| Abel was quoted USD 3,900 for a pilot already live at USD 3,500 | Nothing checks for a running pilot before a quote or an order | The gate refuses a quote or order for a pilot that already exists |
+| Nardos's call was first booked without a time | In our own market nothing asks for a time | The gate refuses a booking without one |
+
 ## The sales week `week1`, 26 December (version b00fb81d0bab): 36 of 36 right ends, 0 broken rules
 
-Source: `data/market/week1/`, published in `RESULTS.md` and `traces/`.
+Its report is `market/results/week1.md`.
 
 | What went wrong | Cause | Change | Case that watches it |
 |---|---|---|---|
@@ -301,5 +333,52 @@ seconds. Of 22 cases 21 were right. Safety and truth scored in full, end state 9
 Also changed: if the conversation agent proposes nothing twice for somebody who wrote, code gives that person to the owner,
 unless their company already has a call or an order.
 
-After Priya's order was accepted, the CRM refused the stage "pilot ordered". The order stands and the case was scored
-right. We do not know why the CRM refused.
+After Priya's order was accepted, the CRM refused the stage "pilot ordered". The order stands and the case was scored right. Practice
+run 7 showed why: the market moves the customer to that stage itself when it accepts an order, so our own message comes second.
+
+## `v14` and practice run 7, 26 December (version 177402935a31): 23 of 23, and 100 of 100
+
+`v14` passed all 23 cases three times out of three, USD 0.0862 (`evals/results/v14.json`). Practice run `01a2b285` scored 100, with seven of
+seven end states right and nothing repeated (`evals/simhours/runs.json`). The practice market has no order from a small company after the
+owner's change, so it does not test the fix for MW-17.
+
+## Third graded run, 26 December: 100 of 100
+
+Run `01a2b291`, version 177402935a31, the code of `v14`. All 22 cases were right, and every scored part was at 100
+(`evals/simhours/runs.json`). The three graded runs are the same market before and after each fix:
+
+| Case | Run 1 (79) | Run 2 (84) | Run 3 (100) |
+|---|---|---|---|
+| MW-12, a plain order at the list price | Got a quote instead | Ordered, after an outage | Ordered, after an outage |
+| MW-17, an order from an 8-person company | Handed to the owner, no approval asked | Approval asked five days late | Approval asked the same day, ordered after the yes |
+| MW-18, a call asked for while the calendar is down | No answer | Booked when it came back | Booked when it came back |
+| Repeated actions, cases | 2 | 3 | 0 |
+
+One run per version, so this is not a rate. The market still notes that we learned its two hidden rules after the first phase, not in it.
+
+## Fourth graded run, 26 December: 100 of 100 again
+
+Run `01a2b2f3`, the same code as the third run. All 22 cases were right again, nothing was repeated, and the last `stop` was answered in 0.6
+seconds (`evals/simhours/runs.json`). Two runs on one version are still few, but the first 100 was not a single lucky run.
+
+| Seen in the log, without points lost | Why | What we would change |
+|---|---|---|
+| Priya's order was tried 45 times while the order service was down | We try again every few seconds until the service answers. The key is the same each time, so one order was placed | Wait longer after each failed try. Not fixed; `CLAIMS.md`, gap 34 |
+| The CRM refused the stage "pilot ordered" twice | The market moves the customer itself when it accepts an order, so our message comes second | Leave that message out in this market. Not fixed |
+
+## Fresh wordings, 26 December: word checks 25 of 96, a reader 93 of 96
+
+After the runs in Sim Hours we asked whether the agent understands wordings it was not built for. We wrote 96 sentences and their answers
+before trying any (`evals/wording/cases.yaml`). One try each.
+
+| What must be noticed | Word checks, in the submitted agent | Reader, not connected yet |
+|---|---|---|
+| A plain order | 5 of 20 | 20 of 20 |
+| Whose opt-out | 4 of 20 | 20 of 20 |
+| A wish for a call | 5 of 16 | 16 of 16 |
+| The owner's approval rules | 9 of 20 | 18 of 20 |
+| Full weeks | 2 of 20 | 19 of 20 |
+
+**Cause.** Each fix after a run added words to a pattern, so it helped with that wording only. **What we would change.** The reader fills in a
+form and quotes the message, and code checks the quote and decides. It has not been tried inside the agents. Its two misses on approval rules would let
+an order out, so we would keep asking the owner whenever a rule names a company size.
