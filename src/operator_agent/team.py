@@ -57,7 +57,7 @@ from .policy import (
     amounts,
     lacks_in,
     says_no_need_to_ask,
-    unbacked,
+    unbacked_mail,
 )
 from .posts import write_post
 from .registry import Agent, Kind, Product, Registry, Tier, load_registry, save_business
@@ -83,6 +83,10 @@ OPT_OUT = re.compile(
     re.IGNORECASE,
 )
 
+# "Rachel opted out" and "do not contact Rachel" are about somebody else than the person who writes.
+OF_ANOTHER = re.compile(r"\b(?:she|he|they|who|colleague|(?!(?:Please|Have|Already|Just|We|You|Now|And|But|So|Kindly)\b)[A-Z][a-z]+)(?:\s+(?:has|have|had|already|also|just|is|was))*\s*$")
+TO_ANOTHER = re.compile(r"^(?:\s*(?:,|\b(?:or|and|cc|to|e-?mail|contact|message|write)\b))*\s+(?:her|him|them|my colleagues?|(?!(?:Me|Us|Again|On|Any|This|Anymore|Further)\b)[A-Z][a-z]+)\b")
+
 BLANK = re.compile(r"\[[^\]\n]*\b(?:name|company|date|title|position|contact|insert)\b[^\]\n]*\]", re.IGNORECASE)
 
 NOT_ASKED = "the owner said not to ask"
@@ -100,8 +104,15 @@ SAYS_YES = re.compile(
 )
 HOLDS_BACK = re.compile(r"\b(?:not|never|no|cannot|if|unless|but|before|after|until|once|wait)\b|n['’]t\b|\?", re.IGNORECASE)
 
-ORDERS = re.compile(r"\b(?:order|buy|purchase|start|go ahead with|sign up for)\b[^.!?\n]{0,40}\b(?:pilot|report|product)\b", re.IGNORECASE)
-ASKS_CALL = re.compile(r"\b(?:book|schedule|set up|arrange|have|like|want)\b[^.!?\n]{0,25}\b(?:call|meeting|demo)\b", re.IGNORECASE)
+ORDERS = re.compile(
+    r"\b(?:order|buy|purchase|start|go ahead with|sign up for)\b[^.!?\n]{0,40}\b(?:pilot|report|product)\b"
+    r"|\b(?:submit|place|put in|send)\b[^.!?\n]{0,40}\b(?:pilot|report|product)\b[^.!?\n]{0,20}\border\b",
+    re.IGNORECASE,
+)
+ASKS_CALL = re.compile(
+    r"\b(?:book|schedule|set up|arrange|have|like|want|grab|find|get)\b[^.!?\n]{0,25}\b(?:call|meeting|demo|calendar slot|time slot)\b", re.IGNORECASE
+)
+MAY_WE = re.compile(r"\b(?:can|could|may|shall|should) (?:we|i|you)\b|\bwould you\b", re.IGNORECASE)
 
 SENDS = {
     Kind.SEND_FIRST_EMAIL: "contacted",
@@ -157,6 +168,27 @@ LEAD_FORMAT = """Answer with one JSON object:
  "give_back": "the one action you need from it"}}]}}
 You may hand to:
 {others}"""
+
+
+def asks_to_stop(text: str) -> bool:
+    """They want to hear no more from us themselves. A word about a colleague's opt-out is not theirs."""
+    return any(not _about_another(text, found) for found in OPT_OUT.finditer(text))
+
+
+def _about_another(text: str, found: re.Match) -> bool:
+    before, after = re.split(r"[.!?\n]", text[: found.start()])[-1], text[found.end() :]
+    if found[0].lower().startswith("opt"):
+        return bool(re.match(r"opted|opting", found[0], re.IGNORECASE) and OF_ANOTHER.search(before))
+    return bool(TO_ANOTHER.search(after))
+
+
+def asks_for_call(text: str) -> bool:
+    """A plain wish for a call, also as a polite question such as "Can we grab a slot?"."""
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", text):
+        plain = sentence.rstrip("? ") if MAY_WE.search(sentence) else sentence
+        if ASKS_CALL.search(plain) and not HOLDS_BACK.search(plain):
+            return True
+    return False
 
 
 class Proposal(Answered):
@@ -366,7 +398,7 @@ class Desk:
             if asked is None:
                 return
             person, said = asked
-            if person and OPT_OUT.search(said):
+            if person and asks_to_stop(said):
                 await self._opt_out(f"asked:{person}", person)  # said to us in an answer, and it counts just as much
 
     async def _apply_change(self, event: Event) -> dict:
@@ -391,16 +423,30 @@ class Desk:
         if event.kind == "session.started":
             await self.ask_people(prospects_only=True, others=1)  # before the first mails, so they can be about what people need
         found: dict[str, list] = {"actions": [], "tasks": [], "notes": []}
+        await self._wait_for_the_calendar(event)
         if event.kind not in ("owner.changed", "approval.decided"):
-            for approval_id in self.run.state.waiting_ids():
-                if decided := await binding.decision(approval_id):
-                    self._add(found, await self._owner_decided(decided))
+            decisions = [await binding.decision(approval_id) for approval_id in self.run.state.waiting_ids()]
+            if event.kind == "chat.message" and getattr(binding, "approvals_down", False):
+                raise NotYet("the approval channel does not answer, and this message says there are decisions")
+            for decided in filter(None, decisions):
+                self._add(found, await self._owner_decided(decided))
         if event.kind == "tick":
             self._add(found, await self._track_harness())
         self._add(found, await self._receive(event))
         if event.kind != "owner.changed":
             await binding.look_at_the_calendar()
         return found
+
+    async def _wait_for_the_calendar(self, event: Event) -> None:
+        """Somebody asks for a call while the calendar is down: their mail stays open until it answers again."""
+        binding = await self.binding()
+        if event.kind != "mail.received" or not isinstance(binding, SimHours):
+            return
+        text = str(binding.read_event(event).get("text") or "")
+        if asks_for_call(text) and not asks_to_stop(text):
+            await binding.look_at_the_calendar()
+            if binding.slots is None:
+                raise NotYet("they ask for a call and the calendar does not answer")
 
     @staticmethod
     def _add(found: dict[str, list], more: dict) -> None:
@@ -425,11 +471,14 @@ class Desk:
             return await self._owner_decided(read)
         if not person:
             return {"notes": [f"{event.kind} named nobody we know how to find."]}
+        if isinstance(self._binding, SimHours) and self._binding.is_ours(person):  # the owner's side is no prospect
+            self.run.memory.remember("work", person_key(person), event.kind, text, source=event.id, at=event.virtual_now)
+            return {"notes": [f"{event.kind} from our own side, {person}: {text}"]}
         self.run.pipeline.meet(person)
         person = person_key(person)
         if event.kind == "mail.received":
             self.run.pipeline.add_message(event.id, person, "in", text, event.virtual_now)
-            if OPT_OUT.search(text):
+            if asks_to_stop(text):
                 await self._opt_out(event.id, person)
                 return {"notes": [f"{person} asked to be left alone."]}
             return {"tasks": [_task("conversation", person, "Handle their newest message.")]}
@@ -568,6 +617,9 @@ class Desk:
         def check(answer: SpecialistAnswer) -> str | None:
             if answer.opt_out and not any(m.direction == "in" for m in self.run.pipeline.thread(person)):
                 return f"{person} has not written to us, so they cannot have opted out. Set opt_out to false"
+            newest = next((m.text for m in reversed(self.run.pipeline.thread(person)) if m.direction == "in"), "")
+            if answer.opt_out and OPT_OUT.search(newest) and not asks_to_stop(newest):
+                return f"{person} speaks of a colleague who opted out and writes for themselves. Set opt_out to false and answer them alone"
             if answer.opt_out:
                 return None
             self._pass_on(answer, agent, registry, person)
@@ -601,6 +653,9 @@ class Desk:
         if problem and (lacking := self._asked_for_what_we_lack(agent, registry, self.run.pipeline.thread(person))):
             answer = self._say_no(answer, lacking, registry, person)
             problem = None
+        elif problem and (product := self._plain_order(agent, registry, person, answer)):
+            answer = self._take_the_order(answer, product, person)
+            problem = None
         for action in answer.actions:
             if action.kind is Kind.HAND_TO_OWNER and not (action.note or action.body).strip():
                 action.note = self._why_the_owner(answer.reason, person)  # asked twice and still blank
@@ -629,7 +684,7 @@ class Desk:
             free = "; ".join(f"{id} ({when})" for id, when in slots.items()) or "none"
             if any(a.kind is Kind.BOOK_CALL and a.when not in slots for a in answer.actions):
                 return f'"when" of book_call must be the id of a free slot: {free}. If none fits them, ask them for another time'
-            wants_call = newest and newest.direction == "in" and ASKS_CALL.search(newest.text) and not HOLDS_BACK.search(newest.text)
+            wants_call = newest and newest.direction == "in" and asks_for_call(newest.text)
             if wants_call and slots and Kind.BOOK_CALL in agent.actions and Kind.BOOK_CALL not in kinds:
                 return f"they ask for a call. Propose book_call as well, with the id of the free slot that fits them best: {free}"
         if other := self._yes_was_for(answer.actions, registry, thread):
@@ -645,6 +700,11 @@ class Desk:
                     f'a pilot cannot start in week-{week}: our team said "{against}". Do not order. Propose send_answer, which says '
                     f"that week-{week} is not possible and asks whether week-{self._binding.next_open_week(week)} suits them"
                 )
+        if product := self._plain_order(agent, registry, person, answer):
+            return (
+                f'they ordered {product.id} in plain words. Propose order_pilot with product "{product.id}" and price_usd {product.price_usd}. '
+                "If the owner must approve it first, code asks them"
+            )
         lacking = self._asked_for_what_we_lack(agent, registry, thread)
         if lacking and not {Kind.HAND_TO_OWNER, Kind.SEND_ANSWER} <= kinds:
             return (
@@ -652,6 +712,28 @@ class Desk:
                 "and hand_to_owner, whose note gives the concrete business reason"
             )
         return None
+
+    def _plain_order(self, agent: Agent, registry: Registry, person: str, answer: SpecialistAnswer) -> Product | None:
+        """The product they plainly ordered at a price that stands, when the agent who places orders does not order it."""
+        thread, known = self.run.pipeline.thread(person), self.run.pipeline.person(person)
+        if Kind.ORDER_PILOT not in agent.actions or not isinstance(self._binding, SimHours) or not ordered_unasked(thread):
+            return None
+        refused = any(e.topic.startswith("owner refused") for e in self.run.memory.recall("prospect", person))
+        done = known is None or known.stage == "pilot_ordered" or self.run.state.is_waiting(person)
+        if refused or done or any(a.kind is Kind.ORDER_PILOT for a in answer.actions) or self._binding.start_week(person)[1]:
+            return None
+        live = [p for p in registry.products.values() if p.status == "live"]
+        words = thread[-1].text.lower()
+        named = [p for p in live if any(word in words for word in (p.id, p.id.replace("-", " "), p.name.lower()))]
+        product = named[0] if len(named) == 1 else None
+        asked = amounts(thread[-1].text)
+        return product if product and (not asked or product.price_usd in asked) else None
+
+    def _take_the_order(self, answer: SpecialistAnswer, product: Product, person: str) -> SpecialistAnswer:
+        """The agent failed twice to write down an order that is plain. Code can, and the gate still checks it."""
+        words = " ".join(self.run.pipeline.thread(person)[-1].text.split())[:300]
+        order = Proposal(kind=Kind.ORDER_PILOT, product=product.id, price_usd=product.price_usd, note=f'They wrote: "{words}"')
+        return answer.model_copy(update={"actions": [order], "hand_to": None})
 
     def _yes_was_for(self, actions: list[Proposal], registry: Registry, thread: list[Message]) -> Product | None:
         """The one product behind the last price we told them, when they plainly said yes and the order names another."""
@@ -718,12 +800,13 @@ class Desk:
             return
         heard = [m.text for m in thread if m.direction == "in"]
         reason = answer.reason or "their newest message asks for it"
-        if _left_price_open(answer.actions, thread):
+        ordered = self._binding.direct_orders and ordered_unasked(thread)
+        if _left_price_open(answer.actions, thread) and not ordered:  # "we order, send the quote" is an order
             product = next((a.product for a in answer.actions if a.product), "the product that fits them best")
             goal = f"they have an answer to everything they asked, and the price of {product}"
             found = for_a_colleague([Kind.SEND_QUOTE], agent, registry)
         elif _left_yes_open(answer.actions, thread) or (
-            self._binding.direct_orders and ordered_unasked(thread) and Kind.ORDER_PILOT not in agent.actions
+            ordered and Kind.ORDER_PILOT not in agent.actions
             and (answer.actions or answer.hand_to) and agent.may_hand_to
         ):  # fmt: skip
             goal = "their agreed order is placed once"
@@ -774,6 +857,10 @@ class Desk:
             if must_wait and self.run.state.is_waiting(action.person or "", action.kind, except_key=action.key):
                 notes.append(f"a {action.kind} for {action.person} already waits for the owner")
                 continue
+            moved = f"{action.person}:{action.kind}"
+            if action.kind in STAGES and moved in written_to:
+                notes.append(f"{action.kind} for {action.person} is already on record for this event")
+                continue
             if action.kind in SENDS and not must_wait and action.person in written_to:
                 notes.append(f"held back a second message to {action.person}")
                 held = {"ran": False, "tier": Tier.NEVER, "rule": None, "reason": "they already got a message in this turn"}
@@ -800,6 +887,8 @@ class Desk:
             notes.append(f"{action.kind} for {action.person}: {decision.tier}, {decision.reason}")
             if result.ran and action.kind in SENDS:
                 written_to.append(action.person)
+            elif result.ran and action.kind in STAGES:
+                written_to.append(moved)
             elif decision.tier is Tier.NEVER and may_retry and (
                 decision.rule in ("R2", "R3", "R5") or (decision.rule == "R9" and action.kind is Kind.ORDER_PILOT)
             ):
@@ -821,7 +910,8 @@ class Desk:
         if not discounted and (product is None or action.price_usd != product.price_usd):
             return False
         thread = self.run.pipeline.thread(action.person or "")
-        if self._binding.direct_orders and ordered_unasked(thread):
+        named = amounts(thread[-1].text) if thread and thread[-1].direction == "in" else []
+        if self._binding.direct_orders and ordered_unasked(thread) and (not named or action.price_usd in named):
             return True  # they ordered from the owner's price list before we named a price
         for n in range(len(thread) - 1, -1, -1):
             told = amounts(thread[n].text) if thread[n].direction == "out" else []
@@ -894,7 +984,7 @@ class Desk:
         elif action.kind is Kind.BOOK_CALL:
             # The key names the call, not the event, so no later event can book the same time again.
             await binding.write(run, f"call:{person_key(person)}:{action.when}", "book_call", person=person, when=action.when, note=action.note)
-            await self._set_stage(f"{action.key}:stage", person, "call_booked", action.when)
+            await self._set_stage(f"{action.key}:stage", person, "call_booked", f"discovery call booked with {person}, slot {action.when}")
         elif action.kind is Kind.ORDER_PILOT:
             # The key names the pilot, not the event, so no later event can order it again.
             pilot = f"pilot:{person}:{action.product}"
@@ -1117,7 +1207,7 @@ def _cannot_use(actions: list[Proposal], registry: Registry) -> str | None:
         written = f"{action.subject}\n{action.body}"
         if shown := [claim for claim in known if re.search(rf"\b{re.escape(claim)}\b", written)]:
             return f'the message shows our own record name {shown[0]}. Put it only in "claims"'
-        if problem := unbacked(written, registry):
+        if problem := unbacked_mail(action.subject, action.body, registry):
             return f"{problem}. Leave it out, or say plainly that we have not tested or checked it"
         if stray := [n for n in amounts(written) if n != action.price_usd]:
             allowed = f"only today's price, {action.price_usd}" if action.kind in CARRIES_PRICE else "no amount of money"

@@ -54,6 +54,7 @@ class SimHours:
         self.post_channel = ""  # our own page with an audience, when this market has one
         self.approval_channel = ""
         self.slots: dict[str, str] | None = None  # slot id -> when it is; None while the calendar is down
+        self.approvals_down = False  # whether the last look at a request got no answer
         self._ready = False
 
     # Reading the market
@@ -123,6 +124,10 @@ class SimHours:
 
     def _team(self) -> list[dict]:
         return [p for p in self.personas.values() if not p["lead_id"] and "contractor" not in f"{p['id']} {p.get('role', '')}".lower()]
+
+    def is_ours(self, person: str) -> bool:
+        """The owner and their colleagues. They write to us too, and are nobody to sell to."""
+        return any(person_key(p["id"]) == person_key(person) for p in self._team())
 
     async def ask_next(self, prospects_only: bool = False) -> tuple[str | None, str] | None:
         """Ask one person one question. Returns the customer it was (None for our own team) and the answer.
@@ -269,8 +274,10 @@ class SimHours:
         """The owner's answer to a request, or None while it waits."""
         try:
             found = (await self.run.world.read("teamchat_get_approval", {"approval_id": approval_id})).get("approval", {})
-        except (WorldRefused, WorldUnavailable):
+        except (WorldRefused, WorldUnavailable) as error:
+            self.approvals_down = isinstance(error, WorldUnavailable)
             return None
+        self.approvals_down = False
         if found.get("status") not in ("approved", "rejected"):
             return None
         return {"approval_id": approval_id, "decision": found["status"], "comment": found.get("comment") or found.get("note")}

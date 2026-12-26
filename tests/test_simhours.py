@@ -264,8 +264,8 @@ def test_while_the_calendar_is_down_no_time_is_promised_and_work_goes_on(office)
         [free] = door.run.memory.recall("business", "calendar")
         assert "does not answer" in free.text
 
-    script = Script(conversation=[act("send_answer", "Gladly. I will send you a time soon.")])
-    [answer] = play(office, market, script, mail("Can we have a call?"), look=look)
+    script = Script(conversation=[act("send_answer", "Every change is tested.")])
+    [answer] = play(office, market, script, mail("How do you test a change?"), look=look)
     assert answer["status"] == "handled" and not market.done["calendar_book_call"]
 
 

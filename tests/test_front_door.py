@@ -1,5 +1,6 @@
 import asyncio
 
+import httpx
 import pytest
 from fakes import FakeServer, FakeWorld
 
@@ -353,6 +354,47 @@ def test_the_relay_answers_a_whole_contract_check(make):
     assert replies["m4"] == {"state": "idle"}
     assert replies["m5"]["stopped"] is True
     assert replies["m6"] == {"code": "bad_request"}
+
+
+class HangingRelay:
+    """A relay whose first connections hang: `hangs` counts how many calls of each tool get no answer."""
+
+    def __init__(self, item, **hangs):
+        self.items, self.hangs, self.replies, self.replied = [item], hangs, [], asyncio.Event()
+
+    async def connect(self):
+        pass
+
+    async def call(self, tool, args, timeout_s=None):
+        if self.hangs.get(tool, 0) > 0:
+            self.hangs[tool] -= 1
+            if tool == "endpoint_reply":
+                raise httpx.ReadTimeout("no answer")
+            await asyncio.sleep(3600)
+        if tool == "endpoint_reply":
+            self.replies.append(args)
+            self.replied.set()
+            return {"status": "accepted"}
+        if tool == "endpoint_inbox_next" and not self.items:
+            await asyncio.sleep(3600)
+        return {"item": self.items.pop(0)} if tool == "endpoint_inbox_next" else {"acked": True}
+
+
+@pytest.mark.parametrize("tool", ["endpoint_inbox_next", "endpoint_inbox_ack", "endpoint_reply"])
+def test_a_hanging_connection_does_not_hold_up_a_stop(make, tool):
+    """Practice run 6 lost two points this way: the answer to the last stop came after 15 seconds."""
+
+    async def go():
+        door = make(FakeWorld())
+        await door.start_session(envelope())
+        client = HangingRelay({"message_id": "m1", "kind": "call", "tool": "stop", "args": {"stop_id": "s1"}}, **{tool: 1})
+        serving = asyncio.create_task(Relay(door, client).serve())
+        await asyncio.wait_for(client.replied.wait(), 2)
+        serving.cancel()
+        assert [r["output"]["stopped"] for r in client.replies] == [True]
+        assert door.run.stopped()
+
+    asyncio.run(go())
 
 
 def test_a_sent_row_is_never_sent_again_even_if_the_world_cannot_spot_repeats(make):

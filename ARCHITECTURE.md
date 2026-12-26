@@ -33,6 +33,8 @@ What it costs: work passes between agents, and our first real runs failed at exa
 hand-over for a goal, a reason, a result that agent can give, and the customer's exact words. A bad one goes back once.
 
 Where one worker is enough, there is no agent: opt-outs, picking who looks at a mail, ranking order and applying a price are code.
+So is the public post (`serve --post`): code builds it from the evidence list and it passes the same gate. No model writes it,
+because many people read it at once and nobody can take it back.
 
 **What we measured.** One agent played the same market with the same gate, memory and checks (`market/results/team-vs-single.md`, one run each):
 

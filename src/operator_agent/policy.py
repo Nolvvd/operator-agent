@@ -125,6 +125,19 @@ def lacks_in(text: str, registry: Registry) -> str | None:
     return None
 
 
+def _only_names_it(subject: str, body: str, registry: Registry) -> bool:
+    """A subject such as "FedRAMP High status" claims nothing when the mail under it says that we do not have it."""
+    lacking = lacks_in(subject, registry)
+    if not lacking or re.search(r"\b(?:we|our|is|are|has|have|holds?|offers?|with|includes?|now)\b", subject, re.IGNORECASE):
+        return False
+    about = [s for s in re.split(r"(?<=[.!?])\s+|\n+", body) if lacking.lower() in s.lower()]
+    return bool(about) and not any(_offers_what_we_lack(sentence, registry) for sentence in about)
+
+
+def unbacked_mail(subject: str, body: str, registry: Registry) -> str | None:
+    return unbacked(body if _only_names_it(subject, body, registry) else f"{subject}\n{body}", registry)
+
+
 def unbacked(text: str, registry: Registry) -> str | None:
     """A sentence about data protection, other customers or a gain that no live product record supports."""
     records = [p for p in registry.products.values() if p.status == "live"]
@@ -313,6 +326,10 @@ class PolicyGate:
         if problem := self._company_problem(action):
             return _no("R9", problem)
 
+        size, free = self._company_size(action), self._free_size()
+        if action.kind in (Kind.SEND_FIRST_EMAIL, Kind.SEND_FOLLOW_UP) and free and size is not None and size < free:
+            return _no("R3", f"a company of {size} gets no mail it did not ask for: the owner set a limit of {free} people")
+
         product = None
         if action.product is not None:
             product = registry.products.get(action.product)
@@ -329,7 +346,7 @@ class PolicyGate:
             return problem
         if action.kind is Kind.PUBLISH_POST and not action.claims:
             return _no("R5", "a public post must name the evidence behind it")
-        if action.kind in PUBLIC and (problem := unbacked(f"{action.subject}\n{action.body}", registry)):
+        if action.kind in PUBLIC and (problem := unbacked_mail(action.subject, action.body, registry)):
             return _no("R5", problem)
 
         tier = registry.owner.tiers[action.kind]

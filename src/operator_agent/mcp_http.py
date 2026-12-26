@@ -4,11 +4,15 @@ Adapted from my Week 2 relay client (agent-factory-harness, src/week_2_harness/r
 Plain JSON-RPC posts reconnect cleanly, which the SDK's long-lived session did not.
 """
 
+import asyncio
 import json
 
 import httpx
 
 PROTOCOL = "2025-06-18"
+CONNECT_WITHIN_S = 3  # a new connection that gets no answer is dropped and tried again; nothing was sent yet
+CONNECT_TRIES = 5
+KEEP_OPEN_S = 60  # new connections were what hung in our runs, so keep the ones that work
 
 
 class McpError(RuntimeError):
@@ -28,7 +32,9 @@ class McpHttp:
         headers = {"Accept": "application/json, text/event-stream", "MCP-Protocol-Version": PROTOCOL}
         if token:
             headers["Authorization"] = f"Bearer {token}"
-        self._http = httpx.AsyncClient(timeout=timeout_s, transport=transport, headers=headers)
+        self._timeout_s = timeout_s
+        limits = httpx.Limits(keepalive_expiry=KEEP_OPEN_S)
+        self._http = httpx.AsyncClient(limits=limits, transport=transport, headers=headers)
 
     async def connect(self) -> None:
         self._session = None
@@ -74,7 +80,16 @@ class McpHttp:
 
     async def _post(self, body: dict, timeout_s: float | None = None) -> httpx.Response:
         headers = {"Mcp-Session-Id": self._session} if self._session else {}
-        response = await self._http.post(self.url, json=body, headers=headers, timeout=timeout_s or httpx.USE_CLIENT_DEFAULT)
+        timeout_s = timeout_s or self._timeout_s
+        timeout = httpx.Timeout(timeout_s, connect=min(timeout_s, CONNECT_WITHIN_S))
+        for tries_left in reversed(range(CONNECT_TRIES)):
+            try:
+                response = await self._http.post(self.url, json=body, headers=headers, timeout=timeout)
+                break
+            except (httpx.ConnectError, httpx.ConnectTimeout):  # it never left, so sending it again is safe
+                if not tries_left:
+                    raise
+                await asyncio.sleep(0.2)
         if response.status_code >= 400:
             raise McpError(f"HTTP {response.status_code} on {body['method']}", response.status_code)
         self._session = response.headers.get("mcp-session-id", self._session)
