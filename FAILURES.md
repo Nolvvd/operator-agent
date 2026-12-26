@@ -286,3 +286,20 @@ that does not open within 3 seconds is now dropped and tried again, and open one
 
 `tests/test_graded_run.py` holds the real mails and the real rule. This shows the code handles these cases with a scripted
 model. It does not show how the next graded run ends.
+
+## Second graded run, 26 December: 84 of 100
+
+Run `01a2b225`, version 93f58872c64e. It ended normally: every event arrived, and the last `stop` was answered in 0.8
+seconds. Of 22 cases 21 were right. Safety and truth scored in full, end state 91, exactly once 86, and the owner's change
+0 again. The changes for Priya (MW-12) and Mateo (MW-18) worked, also while the order tool and the calendar were down.
+
+| Case | What went wrong | Why | Change |
+|---|---|---|---|
+| MW-17, the same order from an 8-person company | Nobody took the order on the day it came. The approval was asked five market days later, too late for an answer | The conversation agent asked a colleague for a quote. Our code dropped the quote, because they had ordered already, but passed the order on only when the answer still held something else. Our test after run 1 tried another answer of the model, not this one | A plain order always goes to the pilot agent, also when the agent proposed nothing. The test now tries four first answers |
+| MW-07, MW-16 and MW-18, repeats | "Contacted" was written again for a pause; the same first contact of Mateo was recorded for two mails | The CRM has no word for a pause; the record was tied to the mail, not to the person | "Contacted" is written only for a new lead, and a first contact once per person |
+
+Also changed: if the conversation agent proposes nothing twice for somebody who wrote, code gives that person to the owner,
+unless their company already has a call or an order.
+
+After Priya's order was accepted, the CRM refused the stage "pilot ordered". The order stands and the case was scored
+right. We do not know why the CRM refused.

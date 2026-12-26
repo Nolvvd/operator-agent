@@ -27,6 +27,7 @@ from . import ranking
 from .binding import Binding, choose_binding
 from .contacts import (
     ANSWER_DAYS,
+    company_of,
     company_problem,
     contact_instead_of,
     gave_up,
@@ -649,6 +650,7 @@ class Desk:
 
         if agent.id == "pilot":
             await self._learn_the_weeks()
+        notes_of_code = ""
         answer, problem = await self._think(agent, registry, work, SPECIALIST_FORMAT, SpecialistAnswer, check)
         if problem and (lacking := self._asked_for_what_we_lack(agent, registry, self.run.pipeline.thread(person))):
             answer = self._say_no(answer, lacking, registry, person)
@@ -656,12 +658,19 @@ class Desk:
         elif problem and (product := self._plain_order(agent, registry, person, answer)):
             answer = self._take_the_order(answer, product, person)
             problem = None
+        elif problem and agent.id == "conversation" and self._nobody_took(answer, person):
+            words = self._why_the_owner(f"No agent found an answer. {answer.reason}", person)
+            answer = answer.model_copy(update={"actions": [Proposal(kind=Kind.HAND_TO_OWNER, note=words)], "hand_to": None})
+            notes_of_code = f"{agent.id} proposed nothing twice, so code gives {person} to the owner"
+            problem = None
         for action in answer.actions:
             if action.kind is Kind.HAND_TO_OWNER and not (action.note or action.body).strip():
                 action.note = self._why_the_owner(answer.reason, person)  # asked twice and still blank
         source, notes = work["event"], [*work["notes"], f"{agent.id}: {answer.reason}"]
         if problem:
             notes.append(f"{agent.id} left its task unfinished: {problem}")
+        if notes_of_code:
+            notes.append(notes_of_code)
         for fact in answer.facts:
             self.run.memory.remember("prospect", person, fact.topic, fact.text, source=source, at=work["at"])
         if answer.opt_out and not problem:
@@ -770,6 +779,15 @@ class Desk:
             return None
         return lacks_in(thread[-1].text, registry)
 
+    def _nobody_took(self, answer: SpecialistAnswer, person: str) -> bool:
+        """They wrote, and the answer holds no action and no hand-over: without us noticing, nobody would reply."""
+        thread, people = self.run.pipeline.thread(person), {p.id: p for p in self.run.pipeline.people()}
+        them = people.get(person_key(person))
+        theirs = [p for p in people.values() if them and (p.id == them.id or (company_of(p) and company_of(p) == company_of(them)))]
+        if any(p.stage in ("call_booked", "pilot_ordered") for p in theirs):
+            return False  # a "thank you" after a booking must not undo it in the CRM
+        return bool(thread) and thread[-1].direction == "in" and not answer.actions and not answer.hand_to and not answer.opt_out
+
     def _why_the_owner(self, reason: str, person: str) -> str:
         """The owner never gets a person without a reason: the agent's own, and what they wrote last."""
         heard = [m.text for m in self.run.pipeline.thread(person) if m.direction == "in"]
@@ -787,10 +805,10 @@ class Desk:
 
     def _pass_on(self, answer: SpecialistAnswer, agent: Agent, registry: Registry, person: str) -> None:
         """Work that only a colleague may do, such as a quote or an order, becomes a hand-over to that colleague."""
-        if answer.hand_to and answer.hand_to.give_back is Kind.SEND_QUOTE and self._binding.direct_orders:
-            if ordered_unasked(self.run.pipeline.thread(person)):
-                answer.hand_to = None  # they ordered already, so a quote would only ask them again
-                answer.actions = [a for a in answer.actions if a.kind not in SENDS]
+        ordered = self._binding.direct_orders and ordered_unasked(self.run.pipeline.thread(person))
+        if ordered and answer.hand_to and answer.hand_to.give_back in SENDS:
+            answer.hand_to = None  # they ordered already, so a quote would only ask them again
+            answer.actions = [a for a in answer.actions if a.kind not in SENDS]
         if answer.hand_to:
             answer.actions = [a for a in answer.actions if a.kind in agent.actions]
             return
@@ -800,14 +818,12 @@ class Desk:
             return
         heard = [m.text for m in thread if m.direction == "in"]
         reason = answer.reason or "their newest message asks for it"
-        ordered = self._binding.direct_orders and ordered_unasked(thread)
         if _left_price_open(answer.actions, thread) and not ordered:  # "we order, send the quote" is an order
             product = next((a.product for a in answer.actions if a.product), "the product that fits them best")
             goal = f"they have an answer to everything they asked, and the price of {product}"
             found = for_a_colleague([Kind.SEND_QUOTE], agent, registry)
         elif _left_yes_open(answer.actions, thread) or (
-            ordered and Kind.ORDER_PILOT not in agent.actions
-            and (answer.actions or answer.hand_to) and agent.may_hand_to
+            ordered and Kind.ORDER_PILOT not in agent.actions and agent.may_hand_to  # also when the agent proposed nothing
         ):  # fmt: skip
             goal = "their agreed order is placed once"
             found = for_a_colleague([Kind.ORDER_PILOT], agent, registry)
@@ -1062,7 +1078,8 @@ class Desk:
         """Ask, and wait a few seconds: a run's clock is fast, so the answer is often there at once."""
         binding = await self.binding()
         summary = f"{action.kind} for {action.person}" + (f" at USD {action.price_usd}" if action.price_usd else "")
-        details = "\n".join(filter(None, [action.subject, action.body, action.when, action.note]))
+        mail = [] if action.kind is Kind.ORDER_PILOT else [action.subject, action.body]  # an order sends no text of the agent's
+        details = "\n".join(filter(None, [*mail, action.when, action.note]))
         answer = await binding.write(self.run, f"ask:{fingerprint}", "ask_approval", summary=summary, details=details, person=action.person, price_usd=action.price_usd)
         approval_id = answer.get(binding.answers["approval_id"]) if isinstance(answer, dict) else None
         if approval_id is None:

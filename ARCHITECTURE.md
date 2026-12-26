@@ -12,13 +12,14 @@ event -> front door -> saved -> code picks who looks -> agent -> hand-over -> ag
 
 | Agent | Its job | It may propose | It may hand on to |
 |---|---|---|---|
-| Lead | Plans the next step for people who need one. Never writes to a customer | Note, pause, hand to the owner | All four |
+| Lead | Plans the next step for people who need one. Never writes to a customer | Nothing itself, only up to five tasks | All four |
 | Research | Decides whether a prospect fits, from facts only | Note, decline | Outreach |
 | Outreach | First emails, follow-ups, quotes | Those, and a discount | Nobody |
 | Conversation | Answers replies, books calls. Never names a price | Answer, call, date, pause, decline | Outreach, pilot |
 | Pilot | Places one order and tells the customer how it stands | Order, answer | Nobody |
 
-Outreach, conversation and pilot may also hand a prospect to the owner.
+Outreach, conversation and pilot may also hand a prospect to the owner. The lead's record also lists a note, a pause and a hand-over,
+but its answer has no place for them.
 
 **No agent holds a tool.** It returns a proposal in a fixed form. Only code calls the market, after the gate said yes. So a trick
 in a customer's mail can at most cause a bad proposal, and the gate still checks it.

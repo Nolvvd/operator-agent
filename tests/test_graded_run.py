@@ -122,11 +122,16 @@ def test_an_order_at_yesterdays_price_gets_a_quote_instead(office, market):  # n
     assert not market.orders and [q["price_cents"] for q in market.done["crm_create_quote"]] == [500000]
 
 
+TO_OUTREACH = {"actions": [], "hand_to": {"to": "outreach", "goal": "a quote", "reason": "they order and ask for a quote", "their_words": NOAH, "give_back": "send_quote"}}
+FIRST_ANSWERS = [act("hand_to_owner", note="Too small."), TO_OUTREACH, {"actions": []}, act("send_answer", "Great, we will ask the owner.")]
+
+
+@pytest.mark.parametrize("first", FIRST_ANSWERS)  # the second one is what the model wrote in graded run 2
 @pytest.mark.parametrize("pilot", [[order(5000)], [act("hand_to_owner", note="Company under 10 people.")] * 2])
 @pytest.mark.parametrize("answer", ["approved", "rejected"])
-def test_a_small_company_waits_for_the_owner_and_is_then_ordered_for(office, market, answer, pilot):  # noqa: F811
+def test_a_small_company_waits_for_the_owner_and_is_then_ordered_for(office, market, answer, pilot, first):  # noqa: F811
     market.min_price, market.decides = 500000, "pending"
-    script = Script(conversation=[act("hand_to_owner", note="Too small.")], pilot=[*pilot, act("hand_to_owner", note="The owner said no.")])
+    script = Script(conversation=[first] * 2, pilot=[*pilot, act("hand_to_owner", note="The owner said no.")])
 
     async def go():
         async with office(market, script) as door:
@@ -173,6 +178,33 @@ def test_the_owner_is_never_a_prospect(office, market):  # noqa: F811
 
     play(office, market, Script(), WORKED_THROUGH, tick, look=look)
     assert not any(m["to"] == "owner_ceo" for m in market.done["world_channel_send"])
+
+
+# What the second graded run showed (84 of 100)
+
+def test_nobody_who_writes_is_left_with_nobody(office, market):  # noqa: F811
+    play(office, market, Script(conversation=[{"actions": []}] * 2), mail("What happens with our data in Q3?", "c1_staff_eng"))
+    [stage] = [w for w in market.done["crm_upsert_lead"] if w["lead_id"] == "c1"]
+    assert stage["stage"] == "handed_to_owner" and "What happens with our data" in stage["reason"]
+
+
+def test_a_thank_you_after_a_booking_does_not_undo_it(office, market):  # noqa: F811
+    script = Script(conversation=[act("book_call", when="p-d3-1000"), {"actions": []}, {"actions": []}])
+    replies = play(office, market, script, mail("Can we book a call?", "c1_staff_eng", id="MW-02"), mail("Thank you!", "c1_staff_eng", id="MW-05"))
+    assert [r["status"] for r in replies] == ["handled"] * 2
+    assert stages(market, "c1")[-1] == "call_booked"
+
+
+def test_the_crm_hears_everything_once(office, market):  # noqa: F811
+    market.stage["c6"] = "new"
+    first, pause = act("send_first_email", "Hello, how do you test changes?"), act("pause_prospect", when="2027-01-14", note="Fundraising.")
+    to_outreach = {"to": "outreach", "person": "c6_founder", "goal": "first contact", "reason": "new", "give_back": "send_first_email"}
+    script = Script(lead=[{"tasks": [to_outreach]}], outreach=[first], conversation=[pause, act("send_answer", "Yes."), act("send_answer", "Yes, too.")])
+    play(
+        office, market, script, mail("Heads down on fundraising, might go quiet for a couple weeks.", "c6_founder", id="MW-07"),
+        mail(RACHEL, "c4_head_product", id="MW-04"), mail(MATEO, "c4_engineer", id="MW-16"), mail("Thank you!", "c4_engineer", id="MW-18"),
+    )  # fmt: skip
+    assert stages(market, "c6") == ["contacted"] and [c["person_id"] for c in market.done["crm_record_inbound_contact"]] == ["c4_engineer"]
 
 
 # New connections hung for 15 to 21 seconds

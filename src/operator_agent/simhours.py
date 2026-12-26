@@ -237,7 +237,7 @@ class SimHours:
         colleagues = [p.id for p in self.run.pipeline.people() if p.details.get("lead_id") == lead_id and p.id != person_key(person)]
         if any(map(self.run.state.has_opted_out, colleagues)) and not self.run.state.has_opted_out(person):
             fields = {"lead_id": lead_id, "person_id": person, "note": f"{person} wrote to us on their own: {event.payload.get('body', '')[:300]}"}
-            await self.run.outbox.send(f"{event.id}:inbound", "crm_record_inbound_contact", fields)
+            await self.run.outbox.send(f"inbound:{person_key(person)}", "crm_record_inbound_contact", fields)
 
     async def changed(self, event: Event, registry: Registry) -> Registry | None:
         """An owner's change that came with exact fields. None means: read the words instead."""
@@ -355,6 +355,10 @@ class SimHours:
                 first = {"lead_id": self._lead(person), "stage": "contacted", "reason": "contacted: they wrote to us"}
                 await self.run.outbox.send(f"{key}:first", "crm_upsert_lead", first)
         fields = {"lead_id": self._lead(person), "stage": CRM_STAGE.get(stage, stage), "reason": reason or f"{stage}: our last message to them"}
+        if fields["stage"] == "contacted":  # the CRM has no word for a pause, and saying "contacted" twice is a repeat
+            now = (await self.run.world.read("crm_get_lead", {"lead_id": fields["lead_id"]})).get("lead", {}).get("stage")
+            if now != "new":
+                return {"ok": True, "unchanged": now}
         return await self.run.outbox.send(key, "crm_upsert_lead", fields)
 
     async def _ask_approval(self, key: str, summary: str, details: str, person: str = "", price_usd: int | None = None, **_) -> Any:
