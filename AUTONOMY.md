@@ -1,7 +1,7 @@
 # What the agents may do alone
 
 Every action passes the gate (`src/operator_agent/policy.py`) before it runs. The owner sets each tier in `registry/owner.yaml`.
-Counts and line numbers are from the submitted sales week, `traces/trace.jsonl`; `traces/README.md` lists every pair.
+Counts and line numbers are from the submitted sales week, `traces/trace.jsonl`; `evidence/5-control.md` shows each line as text.
 
 | Tier | Actions | In the sales week | See line |
 |---|---|---|---|

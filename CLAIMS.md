@@ -1,5 +1,7 @@
 # Claims and known gaps
 
+The `.json` and `.jsonl` files named here can be read as text in `evidence/`, with the file and line of each row (see `README.md`).
+
 ## Claims
 
 | Claim | File that backs it |
@@ -72,6 +74,7 @@ Rows that point to `tests/` use a pretend market and a scripted model. They test
 32. **Two prices in one mail block the quote.** An approval covers one product at one price. A customer who asks "how much?" for both products can get no quote at all: Marta was blocked twice, then got a reminder without a price, and paused. She is the one wrong end of `week2` (`traces/trace.jsonl`, lines 417, 419, 430).
 33. **A call can be booked without a time.** Nardos's first booking had no time; the next day's booking set it (`traces/calendar_book.jsonl`). The gate does not check for a time in our own market. In Sim Hours the time must be a free slot.
 34. **We knock too often on a closed door.** While the order service in Sim Hours was down, code tried the same order 45 times in about three minutes. One key made it one order, and the score did not suffer, but a real service could block us for it. Longer and longer waits between tries would be better.
+35. **Seven heartbeats in `week2` stopped with an error.** When a heartbeat brought news of a pilot from the Week 2 harness, the customer was told, and then the code failed, tried twice more and gave up (`traces/events.jsonl`, `evidence/4-restarts.md`). The lead did not plan in those rounds, so on three days nobody got a first email or a follow-up. No write was lost or repeated. `week1` had five such heartbeats. It needs the harness, so it did not happen in Sim Hours. We found it after the code was frozen, by reading the run's own database; no score showed it. It is not fixed.
 
 ## To the owner
 

@@ -3,6 +3,20 @@
 A multi-agent system that sells the products its owner registers, inside limits the owner sets.
 TRP2 Week 3. Test mode only: it has no real mailbox and no real customer data.
 
+## Evidence, readable on this site
+
+The raw records of the runs are in this repository as `.json` and `.jsonl` files. These pages show them as text, with the file and line of each row.
+`uv run python scripts/evidence.py` makes them again from those files, and stops if a total differs from `RESULTS.md`.
+
+| Page | What it shows | Raw files |
+|---|---|---|
+| [Evals and Sim Hours runs](evidence/1-evals-and-runs.md) | Every case in every version, before and after each fix, and all 11 Sim Hours runs | `evals/results/`, `evals/simhours/`, `evals/wording/` |
+| [Costs](evidence/2-costs.md) | All 253 model calls, added up per agent and day | `traces/model_calls.jsonl` |
+| [Contexts](evidence/3-contexts.md) | One whole real context for each agent, and the tokens measured over 204 steps | `traces/trace.jsonl` |
+| [Restarts](evidence/4-restarts.md) | The two crashes, what went on, and what was sent again | `traces/faults.jsonl`, `traces/events.jsonl`, `traces/outbox.jsonl`, `traces/tool_calls.jsonl` |
+| [Control](evidence/5-control.md) | All 168 gate decisions, approvals, opt-outs and planted instructions | `traces/trace.jsonl`, `traces/owner_decisions.jsonl`, `evals/simhours/planted-instruction.jsonl` |
+| [Team and second product](evidence/6-team-and-second-product.md) | Five agents against one, and three sales of the second product | `baseline/team-week1/`, `baseline/results/`, `traces/trace.jsonl` |
+
 ## Run it
 
 ```

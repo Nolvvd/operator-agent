@@ -1,7 +1,7 @@
 # Context
 
 An agent sees only the sources named in its record (`registry/agents/*.yaml`). `src/operator_agent/context.py` builds the text for each
-step, and the trace saves exactly what went in.
+step, and the trace saves exactly what went in. `evidence/3-contexts.md` shows one whole context for each agent.
 
 ## What each agent sees
 

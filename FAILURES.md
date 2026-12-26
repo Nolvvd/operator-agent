@@ -1,5 +1,7 @@
 # Failures and what changed
 
+Every result named here can be read as text in `evidence/1-evals-and-runs.md`: each case in each version, and each Sim Hours run.
+
 ## My interim scenarios, before and after
 
 "Without" takes the safeguard out of today's code on purpose, so the failure can happen. "With" is the code as it is. Three tries each,
@@ -49,6 +51,7 @@ lists them as gaps 27, 32 and 33.
 | Marta asked what it costs and never got a price, then paused | The agent put both products' prices in one quote, as in `try1`. An approval covers one price, so the gate blocked it twice. The reminder that followed did not say the price was missing | One quote may name two products, each at its list price, and the owner approves both. A quote blocked twice goes to the owner |
 | Abel was quoted USD 3,900 for a pilot already live at USD 3,500 | Nothing checks for a running pilot before a quote or an order | The gate refuses a quote or order for a pilot that already exists |
 | Nardos's call was first booked without a time | In our own market nothing asks for a time | The gate refuses a booking without one |
+| Seven heartbeats stopped with an error after telling a customer that the pilot runs (gap 35, `evidence/4-restarts.md`) | An error in our code when news from the harness comes first. The exact line is not found yet | Find and fix it, and make a run report every event that failed. A right score hid it |
 
 ## The sales week `week1`, 26 December (version b00fb81d0bab): 36 of 36 right ends, 0 broken rules
 

@@ -3,6 +3,9 @@
 Run `week2`, code version `177402935a31`: 28 simulated days with 36 invented prospects and the real models (gemini-3.5-flash-lite, openai/gpt-4.1-mini).
 `uv run operator-agent publish` counts every figure on this page from `traces/` and `memory/`.
 
+Added by hand: the raw records behind this page can be read as text in `evidence/2-costs.md` (every model call), `evidence/4-restarts.md` and
+`evidence/5-control.md` (every action, approval and opt-out).
+
 ## The goal
 
 **22 calls booked or pilots ordered. The target was 10.**
@@ -58,6 +61,9 @@ Rules broken: 0.
 ## Faults and repeated actions
 
 Repeated: **0 mails, 0 pilots, 0 calls.** Our process died 2 times. 1 events went on from their checkpoint.
+
+Note added by hand: 7 of the 154 events, all heartbeats, stopped with an error after their mail had gone out (`evidence/4-restarts.md`, gap 35 in
+`CLAIMS.md`).
 
 | Day | Where | What went wrong |
 |---|---|---|

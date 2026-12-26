@@ -14,6 +14,9 @@ Run `week2`, code version `177402935a31`. Everything stayed in the sandbox.
 | `pipeline_update.jsonl` | Stages written to the pipeline |
 | `faults.jsonl` | Faults the market threw at us |
 | `model_calls.jsonl` | Every model call, with its tokens and cost |
+| `events.jsonl` | Every event, its status, attempts and note. Added by `scripts/export_records.py`, like the next two |
+| `outbox.jsonl` | Every write, its key and its end state |
+| `tool_calls.jsonl` | Every write call to the market, its key and answer |
 
 In `trace.jsonl`, `trigger` is the event that started the step. `cost_usd` there is the last call of that step; `model_calls.jsonl`
 has every call, also those that were asked again.
