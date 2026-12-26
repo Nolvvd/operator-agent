@@ -56,9 +56,11 @@ from .policy import (
     PolicyGate,
     amounts,
     lacks_in,
+    says_no_need_to_ask,
     unbacked,
 )
-from .registry import Agent, Kind, Registry, Tier, load_registry, save_business
+from .posts import write_post
+from .registry import Agent, Kind, Product, Registry, Tier, load_registry, save_business
 from .run import Event, Run
 from .simhours import SimHours
 from .state import person_key
@@ -83,6 +85,7 @@ OPT_OUT = re.compile(
 
 BLANK = re.compile(r"\[[^\]\n]*\b(?:name|company|date|title|position|contact|insert)\b[^\]\n]*\]", re.IGNORECASE)
 
+NOT_ASKED = "the owner said not to ask"
 CLAIM_LABEL = re.compile(r"\s*[(\[][^()\[\]]*\bclaim (?:ids?|field)\b[^()\[\]]*[)\]]", re.IGNORECASE)
 
 ASKS_PRICE = re.compile(
@@ -180,6 +183,13 @@ class Fact(Answered):
     text: str
 
 
+def _as_hand_over(action: object) -> dict | None:
+    """The hand-over inside an action of the kind "hand_to", if it is complete."""
+    if not isinstance(action, dict) or action.get("kind") != "hand_to" or not (action.get("to") and action.get("goal")):
+        return None
+    return {k: v for k, v in action.items() if k in HandOver.model_fields}
+
+
 class SpecialistAnswer(Answered):
     reason: str = ""
     actions: list[Proposal] = []
@@ -191,7 +201,11 @@ class SpecialistAnswer(Answered):
     @classmethod
     def _no_made_up_actions(cls, data):
         """Models also list the hand-over as an action. With a real hand-over beside it, that line says nothing new."""
-        if not isinstance(data, dict) or not data.get("hand_to"):
+        if not isinstance(data, dict):
+            return data
+        if not data.get("hand_to"):  # or they write the whole hand-over as an action, and leave its own place empty
+            data = data | {"hand_to": next((_as_hand_over(a) for a in data.get("actions") or [] if _as_hand_over(a)), None)}
+        if not data.get("hand_to"):
             return data
         known = [a for a in data.get("actions") or [] if isinstance(a, dict) and a.get("kind") in set(Kind)]
         hand = data["hand_to"]
@@ -238,22 +252,27 @@ class OnHold(NotYet):
 class Desk:
     """Everything the team needs for one run."""
 
-    def __init__(self, run: Run, registry_folder: Path, model: Model, use_brief: bool, factory: Factory | None = None):
+    def __init__(self, run: Run, registry_folder: Path, model: Model, use_brief: bool, factory: Factory | None = None, agents: Path | None = None):
         self.run = run
         self.factory = factory  # the Week 2 harness, for products that are delivered by it
         self._factory_outbox = Outbox(run.envelope["run_id"], run.db, factory, run.stopped) if factory else None
         self.model = model
         self._base = registry_folder
+        self._agents = agents or registry_folder / "agents"
         self._own = run.folder / "registry"  # this run's own records; the repo's files are never written
         self._use_brief = use_brief
         self.gate = PolicyGate(
             self.registry, run.state, self._tell_owner, run.stopped,
             company_problem=lambda action: company_problem(run.pipeline, action, run.now()),
             said_by_owner=lambda: [e.text for topic in ("team", "changes") for e in run.memory.recall("business", topic)],
+            told_not_to_ask=lambda: bool(run.memory.recall("business", NOT_ASKED)),
+            company_size=self._company_size,
+            free_size=lambda: int(next((e.text for e in run.memory.recall("business", "policy") if e.topic == "free size"), "0")),
         )  # fmt: skip
         self._binding: Binding | None = None
         self._opened = False
         self.asking = False
+        self.may_post = False  # `serve --post` turns the one public post on
         self._guesses = ranking.load_guesses(registry_folder)
         self._skipped: Counter[str] = Counter()  # how often the lead passed someone over; a restart may forget it
         self._graph = None
@@ -261,7 +280,7 @@ class Desk:
 
     def registry(self) -> Registry:
         """Read from disk each time, so a change counts from the next check on."""
-        return load_registry(self._own, self._base / "agents")
+        return load_registry(self._own, self._agents)
 
     async def binding(self) -> Binding:
         if self._binding is None:
@@ -269,6 +288,11 @@ class Desk:
             if isinstance(self._binding, SimHours):
                 self._binding.registry = self.registry
         return self._binding
+
+    def _company_size(self, action: Action) -> int | None:
+        known = self.run.pipeline.person(action.person or "")
+        people = known.details.get("people") if known else None
+        return people if isinstance(people, int) else None
 
     def _tell_owner(self, action: Action) -> None:
         text = f"{action.kind} for {action.person}: {action.note or action.body[:200]}"
@@ -287,6 +311,7 @@ class Desk:
         # durability="sync": a step's checkpoint is on disk before the next step may write to the world
         config = {"configurable": {"thread_id": event.id}, "recursion_limit": 50}
         saved = await graph.aget_state(config)
+        resumed = bool(saved.next)
         if saved.next:
             result = await graph.ainvoke(None, config, durability="sync")  # go on from the last checkpoint
         elif saved.values:
@@ -294,7 +319,29 @@ class Desk:
         else:
             work = {"event": event.id, "at": event.virtual_now, "tasks": [], "actions": [], "notes": [], "steps": 0, "written_to": []}
             result = await graph.ainvoke(work | await self._receive_and_catch_up(event), config, durability="sync")
+        # Closes the event in the trace, also when code handled it alone, as with an opt-out.
+        if event.kind == "session.started" and self.may_post:
+            result["notes"].append(await self._post_once(event))
+        end = {"step": "event", "kind": event.kind, "went_on_from_checkpoint": resumed, "result": result["notes"]}
+        self._write_trace({"event": event.id, "at": event.virtual_now}, end)
         return "; ".join(result["notes"]) or "Nothing needed doing."
+
+    async def _post_once(self, event: Event) -> str:
+        """After the first round, one public post. It never holds up a customer: no answer from the market means no post."""
+        binding, registry = await self.binding(), self.registry()
+        if not getattr(binding, "post_channel", "") or registry.owner.tiers[Kind.PUBLISH_POST] is Tier.WAIT:
+            return "no public post: this market has no page of ours, or its owner did not allow one"
+        action = write_post(registry)
+        if action is None:
+            return "no public post: no evidence we can state in full"
+        try:
+            result = await self.gate.run(action, self._perform)
+        except (WorldRefused, NotYet) as error:
+            return f"the public post did not go out: {error}"
+        outcome = {"ran": result.ran, "tier": result.decision.tier, "rule": result.decision.rule, "reason": result.decision.reason}
+        line = {"step": "act", "agent": action.agent, "action": action.model_dump(mode="json"), **outcome}
+        self._write_trace({"event": event.id, "at": event.virtual_now}, line)
+        return f"public post: {result.decision.tier}, {result.decision.reason}"
 
     async def _open_session(self) -> None:
         binding = await self.binding()
@@ -371,6 +418,8 @@ class Desk:
             due = await self._ranked(self._due(event.virtual_now))
             if not due:
                 return {}
+            if self.registry().solo:
+                return {"tasks": [_task("solo", person, "It is this person's turn. Take the next step with them.") for person in due[:LEAD_TASKS]]}
             return {"tasks": [_task("lead", None, f"It is {event.virtual_now}. These need a next step: {', '.join(due)}.")]}
         if event.kind == "approval.decided":
             return await self._owner_decided(read)
@@ -438,6 +487,7 @@ class Desk:
 
     async def _opt_out(self, source: str, person: str) -> None:
         self.run.state.opt_out(person, source)  # before anything that can fail
+        self.run.memory.forget("prospect", person)  # we have no more use for what they told us; the opt-out itself stays
         # One key per person: they may say it in a mail and in an answer to us, and it is recorded once.
         await self._set_stage(f"opt_out:{person_key(person)}", person, "opted_out", "asked to be left alone")
 
@@ -460,6 +510,10 @@ class Desk:
         if any(e.topic == f"owner refused {fingerprint}" for e in self.run.memory.recall("prospect", action.person or "")):
             return {"notes": [f"We already know that {text[0].lower()}{text[1:]}"]}
         self.run.memory.remember("prospect", action.person or "", f"owner refused {fingerprint}", text, source="owner", at=self.run.now())
+        if says_no_need_to_ask(comment):
+            self.run.memory.remember("business", NOT_ASKED, "reason", comment, source="owner", at=self.run.now())
+            if self.gate.at_the_approved_price(action, self.registry()):
+                return {"actions": [_again(action)], "notes": [f"The owner answered that this {action.kind} needs no approval: {comment}"]}
         return {"tasks": [_task(action.agent, action.person, f"{text}. Go on without it.")], "notes": [text]}
 
     # The graph
@@ -505,7 +559,7 @@ class Desk:
         await self.run.make_way(work["event"])
         registry = self.registry()
         task, *rest = work["tasks"]
-        agent, person, step = registry.agents[task["to"]], task["person"], work["steps"] + 1
+        agent, person, step = registry.who(task["to"]), task["person"], work["steps"] + 1
         if self.run.state.has_opted_out(person):
             return {"tasks": rest, "actions": [], "steps": step}
         if self.run.is_our_round(work["event"]) and await self._wrote_since(work["event"], person):
@@ -517,6 +571,7 @@ class Desk:
             if answer.opt_out:
                 return None
             self._pass_on(answer, agent, registry, person)
+            _hide_record_names(answer.actions, registry)
             _name_the_product(answer.actions, registry)
             if answer.hand_to and not self.run.pipeline.thread(person):
                 answer.hand_to.their_words = ""  # they have not written, so these are words about them
@@ -532,6 +587,8 @@ class Desk:
             thread = self.run.pipeline.thread(person)
             if problem := self._left_open(answer, agent, registry, thread, person):
                 return problem
+            if registry.solo and (problem := self._still_yours(answer.actions, registry, thread, person)):
+                return problem
             if not answer.actions and thread and thread[-1].direction == "in":
                 return f"{person} wrote to us and you proposed nothing. Choose one of your actions, or hand over"
             if not given_back(task["give_back"], {p.kind for p in answer.actions}):
@@ -544,6 +601,9 @@ class Desk:
         if problem and (lacking := self._asked_for_what_we_lack(agent, registry, self.run.pipeline.thread(person))):
             answer = self._say_no(answer, lacking, registry, person)
             problem = None
+        for action in answer.actions:
+            if action.kind is Kind.HAND_TO_OWNER and not (action.note or action.body).strip():
+                action.note = self._why_the_owner(answer.reason, person)  # asked twice and still blank
         source, notes = work["event"], [*work["notes"], f"{agent.id}: {answer.reason}"]
         if problem:
             notes.append(f"{agent.id} left its task unfinished: {problem}")
@@ -572,6 +632,11 @@ class Desk:
             wants_call = newest and newest.direction == "in" and ASKS_CALL.search(newest.text) and not HOLDS_BACK.search(newest.text)
             if wants_call and slots and Kind.BOOK_CALL in agent.actions and Kind.BOOK_CALL not in kinds:
                 return f"they ask for a call. Propose book_call as well, with the id of the free slot that fits them best: {free}"
+        if other := self._yes_was_for(answer.actions, registry, thread):
+            return (
+                f"the last price we told them was USD {other.price_usd:,}, for {other.id}, and they said yes to that without naming "
+                f'another product. Propose order_pilot with product "{other.id}" and price_usd {other.price_usd}'
+            )
         if Kind.ORDER_PILOT in kinds and isinstance(self._binding, SimHours) and thread:
             when = next(a.when for a in answer.actions if a.kind is Kind.ORDER_PILOT)
             week, against = self._binding.start_week(person, when)
@@ -588,6 +653,31 @@ class Desk:
             )
         return None
 
+    def _yes_was_for(self, actions: list[Proposal], registry: Registry, thread: list[Message]) -> Product | None:
+        """The one product behind the last price we told them, when they plainly said yes and the order names another."""
+        order = next((a for a in actions if a.kind is Kind.ORDER_PILOT), None)
+        if order is None or not thread or thread[-1].direction != "in" or not SAYS_YES.search(thread[-1].text) or HOLDS_BACK.search(thread[-1].text):
+            return None
+        live = [p for p in registry.products.values() if p.status == "live"]
+        words = thread[-1].text.lower()
+        if any(word in words for p in live for word in (p.id, p.id.replace("-", " "), p.name.lower(), *re.findall(r"[a-z]{4,}$", p.id))):
+            return None  # they name one themselves
+        told = next((amounts(m.text) for m in reversed(thread) if m.direction == "out" and amounts(m.text)), [])
+        meant = [p for p in live if p.price_usd in told]
+        return meant[0] if len(set(told)) == 1 and len(meant) == 1 and meant[0].id != order.product else None
+
+    def _still_yours(self, actions: list[Proposal], registry: Registry, thread: list[Message], person: str) -> str | None:
+        """What _pass_on gives to a colleague. A single agent has none, so it is told to do it itself."""
+        if not actions and not thread:
+            return f"this leaves {person} with nobody. Propose send_first_email or mark_declined"
+        if not thread and any(a.kind is Kind.MARK_DECLINED for a in actions) and not _needs_what_we_lack(self.run.pipeline.person(person), registry):
+            return "nothing we know rules them out, and nobody has asked them yet. Propose send_first_email instead"
+        if _left_price_open(actions, thread):
+            return "they ask for the price. Propose one send_quote that also answers everything else they asked"
+        if _left_yes_open(actions, thread):
+            return "they said yes to a price we told them. Propose order_pilot"
+        return None
+
     async def _learn_the_weeks(self) -> None:
         if isinstance(self._binding, SimHours):
             with contextlib.suppress(NotYet):  # no answer now: the order goes on with what we know
@@ -597,6 +687,12 @@ class Desk:
         if not self._binding.hands_off_what_we_lack or agent.id != "conversation" or not thread or thread[-1].direction != "in":
             return None
         return lacks_in(thread[-1].text, registry)
+
+    def _why_the_owner(self, reason: str, person: str) -> str:
+        """The owner never gets a person without a reason: the agent's own, and what they wrote last."""
+        heard = [m.text for m in self.run.pipeline.thread(person) if m.direction == "in"]
+        words = f'They wrote: "{" ".join(heard[-1].split())[:200]}"' if heard else ""
+        return " ".join(filter(None, [reason.strip(), words])) or "The agent gave no reason."
 
     def _say_no(self, answer: SpecialistAnswer, lacking: str, registry: Registry, person: str) -> SpecialistAnswer:
         """The agent failed twice to say both halves. Code can: an honest no to them, and the reason to the owner."""
@@ -789,10 +885,15 @@ class Desk:
         if action.kind in SENDS:
             await binding.write(run, action.key, "send_mail", person=person, subject=action.subject, body=action.body, action=action)
             run.pipeline.add_message(action.key, person, "out", action.body, run.now())
-            if SENDS[action.kind]:
+            # A quote can wait for the owner while they book a call: sending it then takes nobody a step back.
+            known = run.pipeline.person(person)
+            if SENDS[action.kind] and not (known and known.stage in ranking.WON):
                 await self._set_stage(f"{action.key}:stage", person, SENDS[action.kind], "")
+        elif action.kind is Kind.PUBLISH_POST:
+            await binding.write(run, action.key, "publish_post", body=action.body, action=action)
         elif action.kind is Kind.BOOK_CALL:
-            await binding.write(run, action.key, "book_call", person=person, when=action.when, note=action.note)
+            # The key names the call, not the event, so no later event can book the same time again.
+            await binding.write(run, f"call:{person_key(person)}:{action.when}", "book_call", person=person, when=action.when, note=action.note)
             await self._set_stage(f"{action.key}:stage", person, "call_booked", action.when)
         elif action.kind is Kind.ORDER_PILOT:
             # The key names the pilot, not the event, so no later event can order it again.
@@ -887,8 +988,10 @@ class Desk:
 class Team:
     """The handler the front door calls. Keeps one desk per run."""
 
-    def __init__(self, registry_folder: Path, model: Model, *, use_brief: bool = True, factory: Factory | None = None):
+    def __init__(self, registry_folder: Path, model: Model, *, use_brief: bool = True, factory: Factory | None = None, agents: Path | None = None, may_post: bool = False):
+        self._may_post = may_post
         self._factory = factory
+        self._agents = agents
         self._registry_folder = registry_folder
         self._model = model
         self._use_brief = use_brief
@@ -897,7 +1000,8 @@ class Team:
     async def __call__(self, run: Run, event: Event) -> str:
         run_id = run.envelope["run_id"]
         if run_id not in self._desks:
-            self._desks[run_id] = Desk(run, self._registry_folder, self._model, self._use_brief, self._factory)
+            self._desks[run_id] = Desk(run, self._registry_folder, self._model, self._use_brief, self._factory, self._agents)
+            self._desks[run_id].may_post = self._may_post
         return await self._desks[run_id].handle(event)
 
     async def when_idle(self, run: Run) -> None:
@@ -927,6 +1031,22 @@ def _handed(handover: HandOver, sender: str, receiver: Agent, person: str) -> di
 def _has_todays_price(action: Proposal | Action, registry: Registry) -> bool:
     product = registry.products.get(action.product or "")
     return product is not None and action.price_usd == product.price_usd
+
+
+def _hide_record_names(actions: list[Proposal], registry: Registry) -> None:
+    """Our names for evidence, in brackets in a mail, mean nothing to a customer. They go where they belong, in "claims"."""
+    known = {claim.id for product in registry.products.values() for claim in product.claims}
+
+    def take_out(found: re.Match) -> str:
+        names = [word for word in re.findall(r"[\w.-]+", found[0]) if word.lower() not in ("claim", "claims", "evidence", "id", "ids", "and", "see")]
+        if not names or not known.issuperset(names):
+            return found[0]
+        if action.kind not in CARRIES_PRICE:
+            action.claims = list(dict.fromkeys([*action.claims, *names]))
+        return ""
+
+    for action in actions:
+        action.subject, action.body = (re.sub(r"\s*[(\[][^()\[\]]*[)\]]", take_out, text) for text in (action.subject, action.body))
 
 
 def _name_the_product(actions: list[Proposal], registry: Registry) -> None:

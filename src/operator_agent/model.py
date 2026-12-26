@@ -166,5 +166,11 @@ class Model:
         names = ("day", "agent", "model", "calls", "input_tokens", "cost_usd", "failed_calls")
         return [dict(zip(names, row, strict=True)) for row in rows]
 
+    def calls(self, run_id: str) -> list[dict]:
+        """Every call of one run, failed ones too, so its costs can be added up again."""
+        names = ("agent", "run_time", "model", "input_tokens", "output_tokens", "cost_usd", "seconds", "error")
+        rows = self._db.execute(f"SELECT {', '.join(names)} FROM calls WHERE run_id = ? ORDER BY n", (run_id,))
+        return [dict(zip(names, row, strict=True)) for row in rows]
+
     async def close(self) -> None:
         await self._http.aclose()

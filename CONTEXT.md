@@ -49,7 +49,8 @@ time. Agents never write rules, prices or records. Only the owner's change does 
 | Business | Goal, owner's changes, what the owner's team told us, free call times | "applied ev63: From today the customer-request and refund pilot costs USD 3,900" |
 
 - **Replaced:** a newer fact on the same topic takes the place of the older one, which stays as history and is never shown again.
-- **Forgotten:** `forget` erases the words and keeps a mark that something was forgotten. It covers the memory table only. Saved events and
+- **Forgotten:** when somebody opts out, what we knew about them is erased. A mark stays that something was forgotten, and so does the
+  opt-out itself. It covers the memory table only. Saved events and
   the call log still hold the text.
 
 ## When a thread gets too long

@@ -115,6 +115,7 @@ class Market(FakeServer):
         for fault in self._faults:
             if fault["day"] <= self.day and all(fault.get(k) == v for k, v in where.items()):
                 self._faults.remove(fault)
+                self.records["faults"].append({"at": self.clock, "day": self.day, **{k: v for k, v in fault.items() if k != "day"}})
                 return fault["kind"]
         return None
 
@@ -222,8 +223,8 @@ def change_time(change: dict) -> datetime:
 class Office:
     """Our side: a front door and a team. After a crash both are built again from what is on disk."""
 
-    def __init__(self, folder: Path, market: Market, registry_folder: Path, model, say=print, factory=None):
-        self._factory = factory
+    def __init__(self, folder: Path, market: Market, registry_folder: Path, model, say=print, factory=None, agents: Path | None = None):
+        self._factory, self._agents = factory, agents
         self._folder, self._market, self._registry_folder, self._model, self._say = folder, market, registry_folder, model, say
         self._numbers = itertools.count(1)
         self._build()
@@ -236,7 +237,7 @@ class Office:
         def make_world(url, token, log_folder):
             return World(url, token, log_folder, waits=(0, 0), transport=self._market.transport())
 
-        self._team = Team(self._registry_folder, self._model, use_brief=False, factory=self._factory)
+        self._team = Team(self._registry_folder, self._model, use_brief=False, factory=self._factory, agents=self._agents)
         self._door = FrontDoor(self._folder, self._team, make_world=make_world)
 
     async def open(self, goal: dict) -> None:
@@ -273,7 +274,8 @@ class Office:
 
 
 async def run_market(
-    folder: Path, market_folder: Path, registry_folder: Path, model, *, people: int | None = None, days: int = 28, say=print, factory=None
+    folder: Path, market_folder: Path, registry_folder: Path, model, *, people: int | None = None, days: int = 28, say=print, factory=None,
+    agents: Path | None = None,
 ) -> tuple[Market, Path]:
     """Run the weeks and return the market and the run's own folder."""
     if (folder / "runs").exists():
@@ -300,7 +302,7 @@ async def run_market(
 
         market.at(change_time(change), announce)
 
-    office = Office(folder, market, registry_folder, model, say, factory)
+    office = Office(folder, market, registry_folder, model, say, factory, agents)
     try:
         await office.open(owner["goal"])
         end, day = DAY_ONE + timedelta(days=days), 0
@@ -324,7 +326,7 @@ async def run_market(
     if still_open:
         say(f"{len(still_open)} events are still open: {', '.join(e.kind for e in still_open)}")
     for name, rows in (*market.records.items(), ("inbox", market.inbox), ("owner_decisions", market.decisions)):
-        _write_lines(folder / "market" / f"{name}.jsonl", rows)
+        write_lines(folder / "market" / f"{name}.jsonl", rows)
     return market, run_folder
 
 
@@ -337,6 +339,6 @@ def _save_memory(run, path: Path) -> None:
     path.write_text(json.dumps(content, indent=1, ensure_ascii=False), encoding="utf-8")
 
 
-def _write_lines(path: Path, rows: list[dict]) -> None:
+def write_lines(path: Path, rows: list[dict]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8")

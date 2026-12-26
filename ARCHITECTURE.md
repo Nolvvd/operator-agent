@@ -34,7 +34,20 @@ hand-over for a goal, a reason, a result that agent can give, and the customer's
 
 Where one worker is enough, there is no agent: opt-outs, picking who looks at a mail, ranking order and applying a price are code.
 
-**Open:** we have not yet measured this team against one single agent. Until then the split is a reasoned choice, not a proven one.
+**What we measured.** One agent played the same market with the same gate, memory and checks (`market/results/team-vs-single.md`, one run each):
+
+| | Five agents | One agent |
+|---|---|---|
+| Right end states | 36 of 36 | 36 of 36 |
+| Calls or pilots | 22 | 23 |
+| Actions the gate had to block | 2 | 8 |
+| Answers unusable after a second try | 2.4% | 9.6% |
+| Tokens | 561,660 | 387,213 |
+| Real time | 11 min 39 s | 7 min 24 s |
+
+**The split did not sell more.** It gave fewer bad drafts, and used 45% more tokens. The cost was nearly the same, because three of the five use the
+free model. We keep the team because each agent holds only the rights its job needs, and a mistake that never reaches the gate cannot slip
+through it. With one market this small, one agent would also do.
 
 ## How work moves
 

@@ -1,4 +1,4 @@
-"""Commands: demo, eval, harness, market, serve, spend, stop, resume."""
+"""Commands: demo, eval, harness, market, publish, serve, spend, stop, resume."""
 
 import argparse
 import asyncio
@@ -14,10 +14,11 @@ from dotenv import load_dotenv
 from .evals import fingerprint, run_evals
 from .factory import Factory, run_harness, shared_secret
 from .front_door import FrontDoor
-from .market import run_market
+from .market import run_market, write_lines
 from .mcp_http import McpHttp
 from .model import CAP_USD, Model, key_spend, routes_from_env
 from .policy import Action, PolicyGate
+from .publish import publish
 from .registry import Kind, load_registry
 from .relay import RELAY_URL, Relay
 from .rules_model import RulesModel
@@ -27,6 +28,7 @@ from .team import Team
 
 ROOT = Path(__file__).resolve().parents[2]
 REGISTRY = ROOT / "registry"
+SOLO = ROOT / "baseline" / "agents"  # one agent that does every job, to compare the team with
 DATA = ROOT / "data"
 RESULTS = ROOT / "evals" / "results"
 
@@ -69,7 +71,7 @@ async def demo() -> None:
     print(f"{len(sent)} of {len(state.decisions())} actions ran.")
 
 
-async def serve(record: bool) -> None:
+async def serve(record: bool, post: bool) -> None:
     key = os.environ.get("SIMHOURS_OPERATOR_RELAY_KEY")
     if not key:
         raise SystemExit("Put SIMHOURS_OPERATOR_RELAY_KEY=swrelay.v1... in the .env file first.")
@@ -77,7 +79,7 @@ async def serve(record: bool) -> None:
     if record:
         await Relay(FrontDoor(DATA), client).serve()
         return
-    team = Team(REGISTRY, _model(real=True))
+    team = Team(REGISTRY, _model(real=True), may_post=post)
     _warn_if_not_graded()
     try:
         door = FrontDoor(DATA, team, retry_after_s=20)
@@ -90,7 +92,7 @@ async def serve(record: bool) -> None:
         await team.close()
 
 
-async def market(name: str, real: bool, people: int | None, days: int, harness: bool) -> None:
+async def market(name: str, real: bool, people: int | None, days: int, harness: bool, single: bool) -> None:
     """Run the practice market and write its report."""
     model = _model(real)
     folder = DATA / "market" / name
@@ -100,8 +102,11 @@ async def market(name: str, real: bool, people: int | None, days: int, harness: 
         if factory:
             who = await factory.call("describe", {})  # before the first mail, so nobody buys what we cannot order
             print(f"Pilot orders go to {who['name']} {who['version']}, contract {who['contract_version']}.")
-        result, run_folder = await run_market(folder, ROOT / "market", REGISTRY, model, people=people, days=days, factory=factory)
+        result, run_folder = await run_market(folder, ROOT / "market", REGISTRY, model, people=people, days=days, factory=factory, agents=SOLO if single else None)
         report = score(result, run_folder, model.usage(name), prices)
+        about = {"name": name, "version": fingerprint(REGISTRY, SOLO if single else None), "real_models": real, "days": days, "harness": harness, "single_agent": single}
+        report = {"run": about, **report}
+        write_lines(folder / "market" / "model_calls.jsonl", model.calls(name))
     finally:
         await model.close()
         if factory:
@@ -120,16 +125,16 @@ def _model(real: bool):
     return Model(State(DATA / "models.db").db)
 
 
-async def evaluate(name: str, real: bool, times: int, only: str | None) -> None:
+async def evaluate(name: str, real: bool, times: int, only: str | None, single: bool) -> None:
     """Grade this version on evals/cases.yaml and keep the result."""
     model = _model(real)
     before = model.spent_usd() if real else 0.0
     try:
-        report = await run_evals(ROOT / "evals" / "cases.yaml", REGISTRY, model, times=times, only=only, traces=DATA / "evals" / name)
+        report = await run_evals(ROOT / "evals" / "cases.yaml", REGISTRY, model, times=times, only=only, traces=DATA / "evals" / name, agents=SOLO if single else None)
         report["cost_usd"] = round(model.spent_usd() - before, 4) if real else 0.0
     finally:
         await model.close()
-    report = {"name": name, "model": "real" if real else "word-rules", "at": datetime.now().isoformat(timespec="seconds"), **report}
+    report = {"name": name, "model": "real" if real else "word-rules", "single_agent": single, "at": datetime.now().isoformat(timespec="seconds"), **report}
     print(f"\n{report['passed_every_time']} of {report['cases']} cases passed all {times} times. Version {report['version']}.")
     if only:
         return  # a part of the cases does not grade a version
@@ -176,13 +181,15 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
     logging.getLogger("httpx").setLevel(logging.WARNING)  # one line per poll is noise
     parser = argparse.ArgumentParser(prog="operator-agent")
-    parser.add_argument("command", choices=["demo", "eval", "harness", "market", "serve", "spend", "stop", "resume"])
+    parser.add_argument("command", choices=["demo", "eval", "harness", "market", "publish", "serve", "spend", "stop", "resume"])
     parser.add_argument("--record", action="store_true", help="serve: only log events, with no agents")
+    parser.add_argument("--post", action="store_true", help="serve: publish one evidence-backed post per run, where the owner allows posts")
     parser.add_argument("--real", action="store_true", help="market, eval: use the real models (without it, free word rules)")
-    parser.add_argument("--name", default=None, help="market, eval: a name for this run")
+    parser.add_argument("--name", default=None, help="market, eval: a name for this run. publish: the market run to publish")
     parser.add_argument("--people", type=int, default=None, help="market: how many prospects, spread over all kinds")
     parser.add_argument("--days", type=int, default=28, help="market: how many days to run")
     parser.add_argument("--harness", action="store_true", help="market: place pilot orders with the Week 2 harness")
+    parser.add_argument("--single", action="store_true", help="market, eval: one agent does every job, to compare the team with")
     parser.add_argument("--times", type=int, default=3, help="eval: how often to try each case")
     parser.add_argument("--only", default=None, help="eval: only cases whose name holds this")
     options = parser.parse_args()
@@ -191,9 +198,11 @@ def main() -> None:
     if command == "demo":
         asyncio.run(demo())
     elif command == "eval":
-        asyncio.run(evaluate(name, options.real, options.times, options.only))
+        asyncio.run(evaluate(name, options.real, options.times, options.only, options.single))
     elif command == "market":
-        asyncio.run(market(name, options.real, options.people, options.days, options.harness))
+        asyncio.run(market(name, options.real, options.people, options.days, options.harness, options.single))
+    elif command == "publish":
+        publish(DATA / "market" / name, REGISTRY, ROOT)
     elif command == "harness":
         code = Path(os.environ.get("HARNESS_FOLDER") or ROOT.parents[1] / "Week-2" / "week2-harness")
         try:
@@ -204,7 +213,7 @@ def main() -> None:
         asyncio.run(spend())
     elif command == "serve":
         try:
-            asyncio.run(serve(options.record))
+            asyncio.run(serve(options.record, options.post))
         except KeyboardInterrupt:
             print("Front door closed.")
     else:

@@ -27,6 +27,8 @@ CONTACTS_PERSON = {
 }
 CARRIES_PRICE = {Kind.SEND_QUOTE, Kind.SEND_DISCOUNT, Kind.ORDER_PILOT}
 
+PUBLIC = {*CONTACTS_PERSON, Kind.PUBLISH_POST}  # words that leave the house, so the text itself is read too
+
 HOLD = "HOLD"  # not an owner rule: a short pause while a change is applied
 
 _NUMBER = r"\d[\d,]*(?:\.\d+)?\s?k?"
@@ -158,20 +160,80 @@ def _measured(sentence: str, on_record: list[str]) -> bool:
 
 
 _ASKS_FIRST = re.compile(r"\bapprov\w*|\bsign[- ]?off\b|\bsigned off\b|\bpermission\b|\bask (?:me|us) (?:first|before)\b", re.IGNORECASE)
-_NO_NEED = re.compile(r"\bnot need\b|\bn['’]t need\b|\bno need\b|\bno approval\b|\bwithout\b.{0,20}\bapproval\b", re.IGNORECASE)
+_NO_NEED = re.compile(r"\bnot need\b|\bn['’]t need\b|\bno need\b|\bno approval\b|^(?!.*\b(?:no|never|not|cannot|nothing)\b)(?!.*n['’]t\b).*\bwithout\b.{0,20}\bapproval\b", re.IGNORECASE)
 
 
-def asks_first(text: str, price_usd: int | None) -> str | None:
-    """The sentence that makes an order or quote at today's price wait for the owner. One about discounts does not."""
-    for sentence in re.split(r"(?<=[.!?;])\s+|\n+", text):
+# "Every quote, approval request and order must use a key" is about how requests are sent, not about who decides.
+_REQUEST_IN_A_LIST = re.compile(r"(?:(?<=,)|^)\s*(?:(?:every|each|all|and|or)\s+)*approval requests?\s*(?=,|(?:and|or)\b)", re.IGNORECASE)
+_PLAINLY_ASKS = re.compile(
+    r"\b(?:needs?|requires?|must|only|waits?|gets?|get|ask|before|without|subject to|until|unless)\b.{0,60}(?:\bapprov|\bsign|\bpermission|\bfirst\b)"
+    r"|\b(?:approv\w*|sign[- ]?off|permission)\b.{0,40}\b(?:needed|required|before|first)\b|\bi approve\b|\bapproved by\b|\bask (?:me|us)\b",
+    re.IGNORECASE,
+)
+
+
+_COUNT = r"(\d+|ten|five|twenty)(?![\d%,]*\d|\s?%)"
+_SMALLER = re.compile(
+    rf"\b(?P<below>under|below|fewer than|less than|smaller than|sub)[- ]{_COUNT}|\b(?:up to|at most|maximum of) {_COUNT}"
+    rf"|\b{_COUNT}[- ]?(?:people|persons?|employees|staff|seats|engineers|members)?,? or (?:fewer|less|under|smaller)\b",
+    re.IGNORECASE,
+)
+_OF_PEOPLE = re.compile(r"\b(?:compan\w+|teams?|firms?|people|persons?|employees|staff|seats|headcount|engineers|customers?|prospects?|buyers?)\b", re.IGNORECASE)
+_SAME_ONES = re.compile(r"\b(?:they|their|them|those|these|such|this|that)\b", re.IGNORECASE)
+_WORDS = {"five": 5, "ten": 10, "twenty": 20}
+
+
+def _small_company(sentence: str) -> tuple[re.Match, int] | None:
+    """The words that limit a rule to small companies, and the first size that is free of it."""
+    if not _OF_PEOPLE.search(sentence):
+        return None
+    for found in _SMALLER.finditer(sentence):
+        count = next(g for g in found.groups()[1:] if g)
+        number = _WORDS.get(count.lower()) or int(count)
+        return found, number if found["below"] else number + 1
+    return None
+
+
+def asks_first(text: str, price_usd: int | None, plainly: bool = False, size: int | None = None) -> str | None:
+    """The sentence that makes an order or quote at today's price wait for the owner. One about discounts does not.
+
+    A rule about small companies counts for those only. `size` is the number of people; unknown means it may be small.
+
+    In doubt a sentence counts, and we ask. `plainly` leaves the doubtful ones out, for an owner who told us not to ask.
+    """
+    earlier = None
+    for sentence in _sentences(text):
+        sentence = _REQUEST_IN_A_LIST.sub("", sentence)
+        small = _small_company(sentence)
         about = re.search(r"\b(?:orders?|pilots?|quotes?)\b", sentence, re.IGNORECASE) and not re.search("discount", sentence, re.IGNORECASE)
+        if small and (asked := _ASKS_FIRST.search(sentence)):  # "a company under 10 people needs written approval" names no order
+            between = sentence[min(small[0].start(), asked.start()) : max(small[0].end(), asked.end())]
+            about = "discount" not in between.lower()
+        limit = small or (earlier if _SAME_ONES.search(sentence) else None)
+        earlier = small or earlier
+        if about and limit and size is not None and size >= limit[1]:
+            continue
         if not about or not _ASKS_FIRST.search(sentence) or _NO_NEED.search(sentence):
             continue
         limits = amounts(sentence) if re.search(r"\b(?:over|above|more than|exceed\w*)\b", sentence, re.IGNORECASE) else []
         if limits and price_usd is not None and price_usd <= min(limits):
             continue
+        if plainly and not _PLAINLY_ASKS.search(sentence):
+            continue
         return sentence.strip()
     return None
+
+
+def says_no_need_to_ask(text: str) -> bool:
+    """Whether the owner answers that an order or quote does not need their approval at all."""
+    return any(
+        _ASKS_FIRST.search(sentence) and _NO_NEED.search(sentence) and re.search(r"\b(?:orders?|pilots?|quotes?)\b", sentence, re.IGNORECASE)
+        for sentence in _sentences(text)
+    )
+
+
+def _sentences(text: str) -> list[str]:
+    return re.split(r"(?<=[.!?;])\s+|\n+", text)
 
 
 class PolicyGate:
@@ -183,12 +245,18 @@ class PolicyGate:
         stopped: Callable[[], bool] | None = None,
         company_problem: Callable[[Action], str | None] = lambda action: None,
         said_by_owner: Callable[[], list[str]] = list,
+        told_not_to_ask: Callable[[], bool] = lambda: False,
+        company_size: Callable[[Action], int | None] = lambda action: None,
+        free_size: Callable[[], int] = lambda: 0,
     ):
         self._load = load  # called on every check, so an owner's change counts at once
         self.state = state
         self.tell_owner = tell_owner
         self._stopped = stopped or state.is_stopped
         self._said_by_owner = said_by_owner  # what the owner and their team told us during the run
+        self._told_not_to_ask = told_not_to_ask  # the owner answered a request with "this does not need my approval"
+        self._company_size = company_size  # how many people work there, or None when nobody told us
+        self._free_size = free_size  # the owner's own number: smaller companies always wait for them
         self._company_problem = company_problem  # rule R9 needs the pipeline, which only a run has
 
     async def run(self, action: Action, tool: Callable[[Action], Awaitable[Any]]) -> Result:
@@ -259,7 +327,9 @@ class PolicyGate:
         problem = _price_problem(action, product) or _claim_problem(action, product)
         if problem:
             return problem
-        if action.kind in CONTACTS_PERSON and (problem := unbacked(f"{action.subject}\n{action.body}", registry)):
+        if action.kind is Kind.PUBLISH_POST and not action.claims:
+            return _no("R5", "a public post must name the evidence behind it")
+        if action.kind in PUBLIC and (problem := unbacked(f"{action.subject}\n{action.body}", registry)):
             return _no("R5", problem)
 
         tier = registry.owner.tiers[action.kind]
@@ -277,7 +347,10 @@ class PolicyGate:
         if action.kind not in (Kind.SEND_QUOTE, Kind.ORDER_PILOT) or not registry.owner.list_price_is_approved or product is None:
             return False
         said = [rule.text for rule in registry.owner.rules if rule.id.startswith("B")] + self._said_by_owner()
-        return action.price_usd == product.price_usd and not any(asks_first(text, action.price_usd) for text in said)
+        plainly, size, free = self._told_not_to_ask(), self._company_size(action), self._free_size()
+        if action.price_usd != product.price_usd or (free and (size is None or size < free)):
+            return False
+        return not any(asks_first(text, action.price_usd, plainly, size) for text in said)
 
     def _ask_or_use_approval(self, action: Action, registry: Registry, product: Product | None) -> Decision:
         fingerprint = _fingerprint(action, registry, product)
@@ -308,7 +381,7 @@ def _price_problem(action: Action, product: Product | None) -> Decision | None:
         return _no("R2", f"{action.kind} may not carry a price")
 
     # Read the text too: the model can write a price it did not declare.
-    if action.kind in CONTACTS_PERSON:
+    if action.kind in PUBLIC:
         written = f"{action.subject}\n{action.body}"
         for amount in amounts(written):
             if amount != action.price_usd:

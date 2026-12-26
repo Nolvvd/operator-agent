@@ -4,7 +4,7 @@ role: Plans the next step for each prospect and hands tasks to the specialists. 
 model: fast
 context: [goal, rules, offer, pipeline]
 max_input_tokens: 9000
-actions: [save_note, pause_prospect, hand_to_owner]
+actions: [save_note, pause_prospect, hand_to_owner, publish_post]
 may_hand_to: [research, outreach, conversation, pilot]
 instructions: |
   You plan the sales work. Look at the goal and at every prospect in the pipeline.

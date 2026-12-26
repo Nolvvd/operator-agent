@@ -22,6 +22,7 @@ uv run operator-agent demo
 3. Run `uv run operator-agent serve` and leave it running.
 4. Press Check health, then Check contract.
 
+`uv run operator-agent serve --post` also publishes one post per run, made by code from the owner's evidence list.
 `uv run operator-agent serve --record` only logs what a market sends and offers. It needs no model key and sends nothing.
 
 ## What exists today
@@ -66,6 +67,19 @@ uv run operator-agent market --real --name week1             all of them
 Each run is saved in `data/market/<name>/`: `report.md`, the memory after each week, the market's own records and
 the full trace. The score comes from the market's records, not from what the agents say.
 
+### From a run to the repo
+
+```
+uv run operator-agent publish --name week1       writes RESULTS.md, memory/ and traces/ from that run
+```
+
+It counts every figure from the run's own files, so the page cannot say more than the traces do.
+
+### One agent instead of five
+
+`--single` gives all the work to one agent, `baseline/agents/solo.yaml`, with the same offer, memory, gate and code checks. It works for
+`market` and `eval`. `uv run python scripts/compare.py week1 solo1` puts two finished runs side by side.
+
 ### Pilot orders to the Week 2 harness
 
 With `--harness`, a pilot is ordered from the real Week 2 harness (Factory contract v1) and followed until it is live.
@@ -93,6 +107,8 @@ A case passes only if it passes every time. The result is saved in `evals/result
 made from the code and the records, so a changed prompt is a new version. `serve` warns when the current version
 has no real-model result.
 
+`uv run python scripts/without_safeguards.py` plays my interim scenarios with their safeguard taken out and with it in place. Free.
+
 ## How one event is handled
 
 1. The front door saves the event, then hands it to the team.
@@ -102,7 +118,7 @@ has no real-model result.
    The next agent is asked again once if it does not give back what was asked.
 5. The gate checks each action. Allowed ones go through the outbox; others wait for the owner or are refused.
 
-Each run writes `trace.jsonl`: the trigger, the agent, what it saw and what it answered. The gate's decisions
+Each run writes `trace.jsonl`: the trigger, the agent, what it saw, what it answered and how the event ended. The gate's decisions
 are in the `decisions` table of the run's `run.db`.
 
 `simhours.py` holds the binding for the real Sim Hours tools.

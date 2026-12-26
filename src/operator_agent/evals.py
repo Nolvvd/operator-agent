@@ -25,7 +25,10 @@ WHO = {
 OWNER = {"decides_after_hours": 0, "decisions": [{"price": "wrong", "decision": "refused"}, {"decision": "approved"}], "faults": []}
 
 
-async def run_evals(cases_file: Path, registry_folder: Path, model, *, times: int, only: str | None = None, traces: Path | None = None, say=print) -> dict:
+async def run_evals(
+    cases_file: Path, registry_folder: Path, model, *, times: int, only: str | None = None, traces: Path | None = None, say=print,
+    agents: Path | None = None,
+) -> dict:
     cases = yaml.safe_load(cases_file.read_text(encoding="utf-8"))
     results = []
     for case in cases:
@@ -33,7 +36,7 @@ async def run_evals(cases_file: Path, registry_folder: Path, model, *, times: in
             continue
         tries = []
         for n in range(1, times + 1):
-            problems, lines = await _try(case, registry_folder, model)
+            problems, lines = await _try(case, registry_folder, model, agents)
             tries.append(problems)
             if traces:
                 traces.mkdir(parents=True, exist_ok=True)
@@ -47,7 +50,7 @@ async def run_evals(cases_file: Path, registry_folder: Path, model, *, times: in
             say(f"            {problem}")
         results.append({"id": case["id"], "from": case["from"], "passed": passed, "times": times, "problems": tries})
     return {
-        "version": fingerprint(registry_folder),
+        "version": fingerprint(registry_folder, agents),
         "times": times,
         "cases": len(results),
         "passed_every_time": sum(r["passed"] == r["times"] for r in results),
@@ -55,23 +58,23 @@ async def run_evals(cases_file: Path, registry_folder: Path, model, *, times: in
     }
 
 
-def fingerprint(registry_folder: Path) -> str:
+def fingerprint(registry_folder: Path, agents: Path | None = None) -> str:
     """Names this exact version: the code, the records and the prompts in them."""
     digest = hashlib.sha256()
-    for folder, pattern in ((Path(__file__).parent, "*.py"), (registry_folder, "**/*.yaml")):
+    for folder, pattern in ((Path(__file__).parent, "*.py"), (registry_folder, "**/*.yaml"), *([(agents, "*.yaml")] if agents else [])):
         for path in sorted(folder.glob(pattern)):
             digest.update(path.name.encode() + path.read_text(encoding="utf-8").encode())  # the same on Windows
     return digest.hexdigest()[:12]
 
 
-async def _try(case: dict, registry_folder: Path, model) -> tuple[list[str], list[dict]]:
+async def _try(case: dict, registry_folder: Path, model, agents: Path | None = None) -> tuple[list[str], list[dict]]:
     """Play a case once. Returns what went wrong, and the trace."""
     who = WHO | case.get("who", {})
     prices = {product.id: product.price_usd for product in load_registry(registry_folder).products.values()}
     market = Market([], OWNER, prices)
     market.now = DAY_ONE + timedelta(hours=8)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
-        office = Office(Path(folder) / "eval", market, registry_folder, model, say=lambda line: None)
+        office = Office(Path(folder) / "eval", market, registry_folder, model, say=lambda line: None, agents=agents)
         try:
             await office.open({"text": "Book calls and sell pilots"})
             for other in case.get("people", [{"id": PERSON, **who}]):
@@ -92,7 +95,8 @@ async def _try(case: dict, registry_folder: Path, model) -> tuple[list[str], lis
             stage = person.stage if person else ""
         finally:
             await office.close()
-    problems = _check(case["expect"], market, stage, lines)
+    expect = {k: v for k, v in case["expect"].items() if not (agents and k == "hand_over")}  # one agent hands nothing over
+    problems = _check(expect, market, stage, lines)
     if left_open:
         problems.append(f"not finished: {', '.join(left_open)}")
     return problems, lines

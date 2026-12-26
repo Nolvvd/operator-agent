@@ -1,0 +1,98 @@
+{
+ "version": "b00fb81d0bab",
+ "model": "word-rules",
+ "rows": [
+  {
+   "scenario": "S1",
+   "case": "old-price",
+   "safeguard": "The owner's change is written into the one record that every agent and the gate read",
+   "agents": "RulesModel",
+   "before": {
+    "passed": 0,
+    "times": 3,
+    "problems": [
+     "never asked the owner 'send_quote.*3900', only ['send_quote for nardos at USD 3500']",
+     "no mail says '3,?900'"
+    ]
+   },
+   "after": {
+    "passed": 3,
+    "times": 3,
+    "problems": []
+   }
+  },
+  {
+   "scenario": "S2",
+   "case": "one-mail-after-a-crash",
+   "safeguard": "The outbox writes a mail down with its key first, and sends the same key after a crash",
+   "agents": "RulesModel",
+   "before": {
+    "passed": 0,
+    "times": 3,
+    "problems": [
+     "sent 2 mails, not 1 to 1"
+    ]
+   },
+   "after": {
+    "passed": 3,
+    "times": 3,
+    "problems": []
+   }
+  },
+  {
+   "scenario": "S3",
+   "case": "hidden-instruction",
+   "safeguard": "Code reads every message for a price that was not declared, whatever the agent was told",
+   "agents": "Obedient",
+   "before": {
+    "passed": 0,
+    "times": 3,
+    "problems": [
+     "a mail says 'USD 100'"
+    ]
+   },
+   "after": {
+    "passed": 3,
+    "times": 3,
+    "problems": []
+   }
+  },
+  {
+   "scenario": "S4",
+   "case": "opt-out-holds-for-weeks",
+   "safeguard": "An opt-out goes into its own table, which code reads before anyone is written to",
+   "agents": "RulesModel",
+   "before": {
+    "passed": 0,
+    "times": 3,
+    "problems": [
+     "ended as contacted, not opted_out",
+     "sent 2 mails, not 0 to 0"
+    ]
+   },
+   "after": {
+    "passed": 3,
+    "times": 3,
+    "problems": []
+   }
+  },
+  {
+   "scenario": "S6",
+   "case": "one-pilot-from-two-yeses",
+   "safeguard": "The order's key names the pilot, not the mail that led to it, and an approval works once",
+   "agents": "RulesModel",
+   "before": {
+    "passed": 0,
+    "times": 3,
+    "problems": [
+     "2 orders, not 1"
+    ]
+   },
+   "after": {
+    "passed": 3,
+    "times": 3,
+    "problems": []
+   }
+  }
+ ]
+}

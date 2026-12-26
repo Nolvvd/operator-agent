@@ -1,3 +1,4 @@
+import json
 import asyncio
 import re
 from contextlib import asynccontextmanager
@@ -84,7 +85,7 @@ def test_a_new_prospect_goes_from_lead_to_research_to_outreach(office):
             assert door.run.pipeline.person("yonas").stage == "contacted"
             assert market.done["pipeline_update"][0]["person"] == "Yonas"  # the world's own spelling
             assert "slow refunds" in script.asked[-1][2]  # outreach saw what research learned
-            assert (door.run.folder / "trace.jsonl").read_text().count("\n") == 4  # three thoughts, one action
+            assert (door.run.folder / "trace.jsonl").read_text().count("\n") == 5  # three thoughts, one action, the end
 
     asyncio.run(go())
 
@@ -909,5 +910,69 @@ def test_a_market_of_400_people_still_fits_the_lead(office):
             seen = [user for agent, _, user in script.asked if agent == "lead"][-1]
             assert "zed: stage=new" in seen and len(seen) < 9000 * 4 + 5000
             assert market.mails("Zed") == ["Hi"]
+
+    asyncio.run(go())
+
+
+def test_the_owner_always_gets_a_reason(office):
+    async def go():
+        market = Market()
+        blank = {"reason": "The price is above their limit.", "actions": [{"kind": "hand_to_owner", "note": ""}]}
+        script = Script(conversation=[blank, blank])
+        async with office(market, script) as door:
+            await door.deliver(event("m1", "mail.received", **{"from": "Yonas", "body": "Our limit is USD 3000."}))
+            told = [row for row in market.done["pipeline_update"] if row["stage"] == "handed_to_owner"]
+            assert [row["note"] for row in told] == ['The price is above their limit. They wrote: "Our limit is USD 3000."']
+
+    asyncio.run(go())
+
+
+def test_a_late_quote_does_not_undo_a_booked_call(office):
+    async def go():
+        market = Market()
+        quote = act("send_quote", "The pilot is USD 3,500.", product="support-pilot", price_usd=3500)
+        book = act("book_call", when="Friday 11:00")
+        script = Script(conversation=[price_please("What does it cost?"), book, book], outreach=[quote])
+        async with office(market, script) as door:
+            await door.deliver(mail("e1", "What does it cost?"))  # the quote waits for the owner
+            await door.deliver(mail("e2", "Friday at 11:00 works for me."))
+            await door.deliver(event("a1", "approval.decided", approval_id="A1", decision="approved"))
+            assert len(market.mails()) == 1
+            assert door.run.pipeline.person("yonas").stage == "call_booked"
+            await door.deliver(mail("e3", "See you Friday at 11:00."))
+            assert len(market.done["calendar_book"]) == 1  # the same call is not booked again
+
+    asyncio.run(go())
+
+
+# What eval v11 showed (26 December): two slips of the model that code can catch
+
+
+def test_a_hand_over_written_as_an_action_still_arrives(office):
+    async def go():
+        slip = {"actions": [act("send_quote")["actions"][0] | {"kind": "hand_to"} | hand("outreach", "send_quote", "What does it cost?")], "hand_to": None}
+        quote = act("send_quote", "It is USD 3,500.", product="support-pilot", price_usd=3500)
+        async with office(Market(), Script(conversation=[slip], outreach=[quote])) as door:
+            answer = await door.deliver(mail(body="What does it cost?"))
+            assert answer["status"] == "handled" and door.run.state.is_waiting("yonas", Kind.SEND_QUOTE)
+
+    asyncio.run(go())
+
+
+@pytest.mark.parametrize(("words", "ordered"), [("That works for us. Yes, please go ahead.", "request-report"), ("Yes, go ahead with the pilot.", None)])
+def test_a_plain_yes_orders_what_we_quoted(office, words, ordered):
+    """The last mail quoted the report at USD 600 and also named the pilot; the agent then ordered the pilot."""
+
+    async def go():
+        script = Script(
+            conversation=[order_please(words)], outreach=[act("send_answer", "Which one do you mean?")],
+            pilot=[act("order_pilot", product="support-pilot", price_usd=3500, note="yes"), act("order_pilot", product="request-report", price_usd=600, note="yes")],
+        )  # fmt: skip
+        async with office(Market(), script) as door:
+            door.run.pipeline.meet("Yonas")
+            door.run.pipeline.add_message("q", "yonas", "out", "The report is USD 600. We also have a pilot.", "2026-12-28T08:00:00Z")
+            await door.deliver(mail(body=words))
+            waiting = [json.loads(a)["product"] for (a,) in door.run.state.db.execute("SELECT action FROM approvals WHERE status = 'pending'")]
+            assert waiting == ([ordered] if ordered else [])
 
     asyncio.run(go())

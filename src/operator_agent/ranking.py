@@ -56,7 +56,7 @@ async def judge(model, run: Run, registry: Registry, people: list[Person], offer
         batch = people[start : start + BATCH]
         listing = "\n".join(f"{p.id}: <<<{_seen(p)}>>>" for p in batch)
         user = f"## products\n{offer}\n\n## people\n{listing}"
-        tier = registry.agents["research"].model
+        tier = registry.who("research").model
         raw = await model.ask(PROMPT, user, tier=tier, run_id=run.envelope["run_id"], agent="ranking", at=run.now())
         try:
             answers = {fit.id.lower(): fit for fit in Fits.model_validate(raw).people}

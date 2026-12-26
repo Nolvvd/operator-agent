@@ -22,15 +22,20 @@ class RulesModel:
     def __init__(self):
         self.last_call = {"model": "word-rules", "cost_usd": 0.0, "input_tokens": 0}
         self._calls = {}
+        self._list = []
 
     async def ask(self, system: str, user: str, *, tier: str, run_id: str, agent: str, at: str = "") -> dict:
         key = (at[:10], agent)
         self._calls[key] = self._calls.get(key, 0) + 1
+        self._list.append({"agent": agent, "run_time": at, "model": "word-rules", "cost_usd": 0.0, "error": None})
         return getattr(self, f"_{agent}")(user)
 
     def usage(self, run_id: str) -> list[dict]:
         fixed = {"model": "word-rules", "input_tokens": 0, "cost_usd": 0.0, "failed_calls": 0}
         return [{"day": day, "agent": agent, "calls": n, **fixed} for (day, agent), n in self._calls.items()]
+
+    def calls(self, run_id: str) -> list[dict]:
+        return self._list
 
     async def close(self) -> None:
         pass
@@ -97,6 +102,22 @@ class RulesModel:
             size = "small" if has(r"small|too big|too much|tiny") else "full"
             return {"hand_to": _hand("outreach", "send_quote", f"they have the price of the {size} product", words)}
         return _act("send_answer", "It answers requests and refunds. A person approves large ones. Who decides at your side?")
+
+    def _solo(self, user: str) -> dict:
+        """All five jobs in one: where a specialist would hand over, it does the next one's work itself."""
+        if "pilot order is now" in user:
+            return self._pilot(user)
+        if "Send them a quote" in _part(user, "your task"):
+            return self._outreach(user + "\nsend_quote")
+        if "THEY WROTE" in user and user.rfind("THEY WROTE") > user.rfind("WE WROTE"):
+            answer = self._conversation(user)
+        elif "WE WROTE" in user:
+            return self._outreach(user)
+        else:
+            answer = self._research(user)
+        if hand := answer.get("hand_to"):
+            return self._pilot(user) if hand["to"] == "pilot" else self._outreach(user + f"\n{hand['goal']} {hand['give_back']}")
+        return answer
 
     def _pilot(self, user: str) -> dict:
         if "pilot order is now" in user:

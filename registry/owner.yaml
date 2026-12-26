@@ -24,6 +24,7 @@ tiers:
   promise_date: wait
   new_template: wait
   order_pilot: wait
+  publish_post: wait
   share_client_data: never
 
 # `check: gate` means src/operator_agent/policy.py enforces the rule today.

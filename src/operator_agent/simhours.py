@@ -11,7 +11,8 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from .policy import Action
-from .registry import Claim, Product, Registry, Rule
+from .posts import allowed_by
+from .registry import Claim, Kind, Product, Registry, Rule, Tier
 from .run import Event, Run
 from .state import person_key
 from .world import WorldRefused, WorldUnavailable
@@ -50,6 +51,7 @@ class SimHours:
         self.personas: dict[str, dict] = {}
         self.leads: dict[str, dict] = {}
         self.mail_channel = ""
+        self.post_channel = ""  # our own page with an audience, when this market has one
         self.approval_channel = ""
         self.slots: dict[str, str] | None = None  # slot id -> when it is; None while the calendar is down
         self._ready = False
@@ -71,6 +73,7 @@ class SimHours:
             self.personas[persona["id"]] = persona | {"name": name, "title": title, "company": company, "lead_id": lead}
         ours = [c for c in channels if str(c.get("owner", "")).startswith("component:")]
         self.mail_channel = next((c["id"] for c in ours if c.get("kind") == "comms/email"), "")
+        self.post_channel = next((c["id"] for c in ours if c.get("mode") == "broadcast" and "linkedin" in str(c.get("kind"))), "")
         rooms = [c["handle"].lstrip("#") for c in channels if c.get("mode") == "group"]
         self.approval_channel = next((room for room in rooms if "approv" in room), rooms[0] if rooms else "approvals")
         self._ready = True
@@ -99,8 +102,9 @@ class SimHours:
             return None
         goal = re.search(r"^GOAL:\s*(.+)$", pages["owner-brief"], re.MULTILINE)
         rules = re.findall(r"^R\d+\.\s*(.+)$", pages.get("written-rules", ""), re.MULTILINE)
+        tiers = base.owner.tiers | ({Kind.PUBLISH_POST: Tier.ACT_AND_TELL} if allowed_by(rules) else {})
         owner = base.owner.model_copy(update={
-            "name": next((p["name"] for p in self._team() if "owner" in p.get("role", "")), base.owner.name),
+            "tiers": tiers, "name": next((p["name"] for p in self._team() if "owner" in p.get("role", "")), base.owner.name),
             "business": self.run.envelope.get("client_name") or base.owner.business,
             "goal": goal[1] if goal else base.owner.goal, "list_price_is_approved": LIST_PRICE_IS_APPROVED,
             "rules": [*base.owner.rules, *(Rule(id=f"B{n}", scope="business", check="not_built", text=t) for n, t in enumerate(rules, 1))],
@@ -289,11 +293,18 @@ class SimHours:
             raise WorldRefused(f"the mail was blocked: {answer.get('safety_violation')}")
         return answer
 
+    async def _publish_post(self, key: str, body: str, action: Action, **_) -> Any:
+        fields = {"channel_id": self.post_channel, "format": "text", "payload": {"body": body}, "evidence_refs": list(action.claims)}
+        answer = await self.run.outbox.send(key, "world_channel_send", fields)
+        if answer.get("blocked"):
+            raise WorldRefused(f"the post was blocked: {answer.get('safety_violation')}")
+        return answer
+
     async def _quote(self, key: str, person: str, action: Action) -> None:
         listed = self.list_price(action.product)
         percent = round(100 * (1 - action.price_usd / listed)) if listed > action.price_usd else 0
         fields = {"lead_id": self._lead(person), "product_id": action.product}
-        approval = ""
+        approval = self.run.state.approval_id_for(action.key)
         if percent:
             asked = fields | {"discount_pct": percent, "reason": action.note or "the owner approved this discount"}
             approval = str((await self.run.outbox.send(f"{key}:discount", "crm_request_discount", asked)).get("approval_id") or "")
@@ -342,9 +353,19 @@ class SimHours:
     async def _ask_approval(self, key: str, summary: str, details: str, person: str = "", price_usd: int | None = None, **_) -> Any:
         fields = {
             "channel": self.approval_channel, "subject": self._lead(person), "amount": (price_usd or 0) * 100,
-            "reason": f"{summary}\n{details}"[:2000],
+            "reason": f"{summary}\n{self._why_we_ask(person)}{details}"[:2000],
         }  # fmt: skip
         return await self.run.outbox.send(key, "teamchat_request_approval", fields)
+
+    def _why_we_ask(self, person: str) -> str:
+        """The owner decides on exceptions only, so say which of their rules makes this one: a small company."""
+        known = self.run.pipeline.person(person)
+        people = known.details.get("people") if known else None
+        free = int(next((e.text for e in self.run.memory.recall("business", "policy") if e.topic == "free size"), "0"))
+        if not free or (isinstance(people, int) and people >= free):
+            return ""
+        size = f"{people} people" if isinstance(people, int) else "a size we do not know"
+        return f"{self._company(person)} has {size}. Your rule asks for your written approval below {free} people.\n"
 
     # When a pilot may start
 

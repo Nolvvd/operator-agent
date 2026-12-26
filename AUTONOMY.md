@@ -10,7 +10,7 @@ The last column counts the full practice market `full1` (25 December, 36 prospec
 |---|---|---|
 | **Act** | Save a note, send a first email, a follow-up or an answer, mark somebody as declined | 25 notes, 30 first emails, 19 follow-ups, 37 answers, 4 declined |
 | **Act and tell the owner** | Book a call, pause a prospect, hand a prospect to the owner | 12 calls, 1 pause, 3 hand-overs |
-| **Wait for the owner** | Send a quote, a discount or a new template, promise a date, order a pilot | 23 quotes asked, 21 sent. 11 orders asked, 11 placed |
+| **Wait for the owner** | Send a quote, a discount or a new template, promise a date, order a pilot, publish a post | 23 quotes asked, 21 sent. 11 orders asked, 11 placed |
 | **Never** | Share another client's data. Also anything that breaks a rule, such as writing after an opt-out | 3 mails blocked because of a price that was not declared |
 
 ## How a wait works
@@ -23,7 +23,11 @@ Example from `full1`: event `ev29` asked for Yonas's order, and `ev34` placed it
 ## Where the lines are different
 
 In the Sim Hours market that owner approved their own list price in writing. There a quote or an order at exactly that price
-moves from "wait" to "act and tell". A discount, any other price, or a later rule that asks for approval still waits.
+moves from "wait" to "act and tell". A discount, any other price, or a later rule that asks for approval still waits. When such a rule is about small companies
+only, smaller ones wait and the others do not. A company whose size we do not know waits too.
+
+That market also has a public page. With `serve --post`, code publishes at most one post per run, built from the evidence list,
+and only if the owner's rules speak of posts and none forbids them. It is off unless you ask for it.
 
 ## The stop switch
 

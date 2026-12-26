@@ -33,6 +33,7 @@ class Kind(StrEnum):
     PROMISE_DATE = "promise_date"
     NEW_TEMPLATE = "new_template"
     ORDER_PILOT = "order_pilot"
+    PUBLISH_POST = "publish_post"
     SHARE_CLIENT_DATA = "share_client_data"
 
 
@@ -61,6 +62,13 @@ class Owner(Record):
     tiers: dict[Kind, Tier]
     rules: list[Rule]
     list_price_is_approved: str = ""  # the owner's own words, when a quote or order at today's price needs no request
+
+    @model_validator(mode="before")
+    @classmethod
+    def _records_from_before_posts(cls, data):
+        if isinstance(data, dict) and isinstance(data.get("tiers"), dict) and "publish_post" not in {str(k) for k in data["tiers"]}:
+            data = data | {"tiers": data["tiers"] | {"publish_post": "wait"}}
+        return data
 
     @model_validator(mode="after")
     def tiers_are_complete_and_safe(self):
@@ -127,6 +135,15 @@ class Registry(Record):
     owner: Owner
     products: dict[str, Product]
     agents: dict[str, Agent]
+
+    @property
+    def solo(self) -> bool:
+        """One agent does every job: the baseline we compare the team with."""
+        return len(self.agents) == 1
+
+    def who(self, name: str) -> Agent:
+        """The agent for a job. With a single agent, every job is its own."""
+        return next(iter(self.agents.values())) if self.solo else self.agents[name]
 
     @model_validator(mode="after")
     def links_resolve(self):
